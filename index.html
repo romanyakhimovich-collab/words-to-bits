@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Type a phrase and follow it through seven steps, from the keyboard to the CPU, as it becomes 1s and 0s.">
+<title>Words to Bits</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Words to Bits · v6 — one stage, one story: the phrase is a single object that changes shape every step */
+@property --acc{syntax:'<color>';inherits:true;initial-value:#60a5fa}
+:root{
+  --bg:#060608;--fg:#f4f4f6;--mut:#a3a3ae;--dim:#6b6b77;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);
+  --acc:#60a5fa;
+  --c0:#60a5fa;--c1:#2dd4bf;--c2:#f472b6;--c3:#fb923c;--c4:#a78bfa;--c5:#a3e635;
+  --disp:'Inter Tight','Inter',system-ui,sans-serif;--txt:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  transition:--acc 1.1s ease;
+}
+html[data-page=chars]{--acc:#60a5fa}
+html[data-page=numbers]{--acc:#a78bfa}
+html[data-page=bytes]{--acc:#2dd4bf}
+html[data-page=binary]{--acc:#fbbf24}
+html[data-page=memory]{--acc:#f472b6}
+html[data-page=voltage]{--acc:#4ade80}
+html[data-page=cpu]{--acc:#fb923c}
+html[data-page=summary]{--acc:#c084fc}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--fg);font:16px/1.55 var(--txt);-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.c0{--cc:var(--c0)}.c1{--cc:var(--c1)}.c2{--cc:var(--c2)}.c3{--cc:var(--c3)}.c4{--cc:var(--c4)}.c5{--cc:var(--c5)}
+
+/* ---------- background: one soft light in the chapter colour + a dot grid ---------- */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg i{position:absolute;display:block}
+.bg .g1{width:80vmax;height:80vmax;right:-28vmax;top:-44vmax;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--acc) 26%,transparent),transparent 62%)}
+.bg .g2{width:70vmax;height:70vmax;left:-34vmax;bottom:-46vmax;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--acc) 12%,transparent),transparent 62%)}
+.bg .dots{inset:0;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:radial-gradient(ellipse at 50% 40%,#000 15%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 40%,#000 15%,transparent 72%)}
+
+/* ---------- app shell ---------- */
+.app{position:relative;z-index:1;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.top{display:flex;align-items:center;gap:18px;padding:12px 22px;border-bottom:1px solid var(--line);background:rgba(6,6,8,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.brand{display:flex;align-items:center;gap:10px;font:700 15px var(--disp);letter-spacing:-.01em;white-space:nowrap}
+.logo{display:grid;grid-template-columns:repeat(3,5px);gap:2px}
+.logo i{width:5px;height:5px;border-radius:1.5px;background:rgba(255,255,255,.16)}
+.logo i.on{background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.progress{flex:1;display:flex;justify-content:center;gap:2px;min-width:0}
+.seg{position:relative;display:flex;align-items:center;gap:6px;padding:8px 10px;font:500 13px var(--txt);color:var(--dim);border-radius:8px;white-space:nowrap;transition:color .3s}
+.seg .n{font:500 11px var(--mono);opacity:.7}
+.seg::after{content:'';position:absolute;left:10px;right:10px;bottom:1px;height:2px;border-radius:2px;background:var(--acc);transform:scaleX(0);transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.seg.done{color:var(--mut)}
+.seg.cur{color:var(--fg)}
+.seg.cur::after{transform:scaleX(1)}
+.seg:hover{color:var(--fg)}
+.is-intro .progress,.launching .progress{visibility:hidden}
+.top-r{display:flex;gap:8px;align-items:center}
+.hbtn{padding:7px 12px;border-radius:999px;border:1px solid var(--line2);font-size:13px;color:var(--mut);white-space:nowrap;transition:color .2s,border-color .2s}
+.hbtn:hover{color:var(--fg);border-color:rgba(255,255,255,.32)}
+.pill{display:flex;align-items:center;gap:8px;max-width:230px;padding:3px 3px 3px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:13px}
+.pill .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill button{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.09);font-size:12px}
+.is-intro .pill{display:none}
+.stage{position:relative;overflow-y:auto;overflow-x:hidden;min-height:0}
+.bottom{padding:12px 22px 14px;border-top:1px solid var(--line);background:rgba(6,6,8,.55);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.is-intro .bottom,.launching .bottom{display:none}
+.dock{max-width:1440px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nav{display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;border:1px solid var(--line2);font-weight:600;font-size:14px;white-space:nowrap;transition:transform .2s,background .2s}
+.nav:hover{background:rgba(255,255,255,.05)}
+.nav.primary{background:var(--fg);color:#000;border-color:transparent}
+.nav.primary:hover{background:#fff;transform:translateX(2px)}
+.nav:disabled{opacity:.3;cursor:default}
+.where{font:500 13px var(--mono);color:var(--mut);text-align:center}
+.where kbd{font:500 11px var(--mono);padding:2px 6px;border-radius:5px;border:1px solid var(--line2);color:var(--dim)}
+@media (max-width:1180px){.seg .l{display:none}.seg .n{opacity:1}}
+@media (max-width:720px){#aboutBtn,.pill{display:none}.top{padding:10px 12px;gap:8px}.brand .bn{display:none}.seg{padding:8px 6px}.seg::after{left:6px;right:6px}.keys{display:none}.bottom{padding:10px 12px}.nav{padding:10px 14px}}
+
+/* ---------- intro ---------- */
+.intro{position:relative;min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:40px 20px 70px;overflow:hidden}
+.intro-in{position:relative;z-index:1;width:min(780px,100%);text-align:center;display:flex;flex-direction:column;align-items:center}
+.hello{font:500 14px var(--mono);color:var(--acc);min-height:1.6em;margin-bottom:20px}
+.hello::after{content:'';display:inline-block;width:8px;height:1.05em;background:var(--acc);margin-left:4px;vertical-align:-3px;animation:blink 1s steps(2) infinite}
+.ih{font:800 clamp(40px,6.4vw,88px)/1 var(--disp);letter-spacing:-.045em}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .02em .1em;margin-bottom:-.1em}
+.w>span{display:inline-block}
+.grad>span{background:linear-gradient(90deg,var(--acc),#fff 50%,var(--acc));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 6s linear infinite}
+.isub{margin-top:22px;color:var(--mut);font-size:18px;max-width:540px}
+.field{margin-top:36px;width:min(620px,100%);display:flex;align-items:center;gap:8px;padding:8px 8px 8px 22px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line2);box-shadow:0 30px 90px -30px color-mix(in srgb,var(--acc) 55%,transparent);transition:border-color .3s,box-shadow .3s}
+.field:focus-within{border-color:color-mix(in srgb,var(--acc) 70%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 16%,transparent),0 30px 90px -30px color-mix(in srgb,var(--acc) 65%,transparent)}
+.field input{flex:1;min-width:0;background:none;border:0;outline:0;font:600 26px/1.2 var(--disp);letter-spacing:-.02em;padding:8px 0}
+.field input::placeholder{color:var(--dim)}
+.field.over{border-color:#f59e0b}
+.go{display:flex;align-items:center;gap:8px;padding:14px 20px;border-radius:14px;background:var(--fg);color:#000;font-weight:600;white-space:nowrap;transition:transform .2s}
+.go:hover{transform:scale(1.03)}
+.go kbd{font:500 12px var(--mono);opacity:.5}
+.shake{animation:shake .45s}
+.err{margin-top:12px;color:#fca5a5;font-size:14px}
+.live{margin-top:18px;font:500 13px var(--mono);color:var(--mut);min-height:22px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.live b{color:var(--fg);font-weight:600}
+.badge{padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--acc) 16%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);color:var(--fg);font:500 12px var(--txt)}
+.bitline{margin-top:12px;height:28px;font:600 16px/28px var(--mono);letter-spacing:.08em;display:flex;gap:14px;justify-content:center;overflow:hidden;white-space:nowrap}
+.bitline i{font-style:normal}
+.bitline .b0{color:var(--dim)}
+.bitline .b1{color:var(--acc);text-shadow:0 0 10px color-mix(in srgb,var(--acc) 60%,transparent)}
+.bitline span:not(.new){opacity:.45}
+.note{margin-top:14px;max-width:560px;padding:12px 16px;border-radius:14px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.3);font-size:14px;color:var(--mut);text-align:left}
+.note b{color:var(--fg)}
+.ex{margin-top:28px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;color:var(--dim);font-size:13px}
+.ex button{padding:6px 13px;border-radius:999px;border:1px solid var(--line2);color:var(--mut);font-size:14px;transition:color .2s,border-color .2s,transform .2s}
+.ex button:hover{color:var(--fg);border-color:var(--acc);transform:translateY(-2px)}
+
+/* ---------- home: the input box is a chip; its 8-wire bus carries the bytes you type ---------- */
+.hbus{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;-webkit-mask-image:radial-gradient(ellipse 72% 90% at 50% 45%,#000 50%,transparent 100%);mask-image:radial-gradient(ellipse 72% 90% at 50% 45%,#000 50%,transparent 100%)}
+.hb-t{fill:none;stroke:rgba(255,255,255,.08);stroke-width:1.3}
+.hb-pin{fill:rgba(255,255,255,.24)}
+.hb-pin.hit{animation:hbhit .9s ease-out}
+@keyframes hbhit{0%,20%{fill:var(--acc)}}
+.hb-p{fill:none;stroke-linecap:round}
+.hb-p.b1{stroke:var(--acc);stroke-width:2.2;filter:drop-shadow(0 0 4px var(--acc))}
+.hb-p.b0{stroke:rgba(255,255,255,.2);stroke-width:1.4}
+.hb-lab{font:500 10.5px var(--mono);fill:var(--dim);letter-spacing:.1em}
+.hb-read{font:500 11px var(--mono);fill:var(--mut);letter-spacing:.06em}
+.hb-read tspan.k{fill:var(--acc)}
+
+/* ---------- story layout: words on the left, the live stage on the right ---------- */
+.story{min-height:100%;display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:clamp(24px,4vw,60px);max-width:1440px;margin:0 auto;padding:clamp(18px,3vh,36px) clamp(18px,3vw,40px)}
+.story.launch{grid-template-columns:0 minmax(0,1fr);gap:0}
+.cap{align-self:center;min-width:0}
+.cap-in{display:flex;flex-direction:column}
+.eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font:500 12px var(--mono);color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+.eyebrow .en{color:var(--acc)}
+.eyebrow .md{padding:3px 9px;border-radius:999px;border:1px solid var(--line2);text-transform:none;letter-spacing:0;font:500 12px var(--txt);color:var(--mut)}
+.hl{margin-top:14px;font:800 clamp(30px,3.1vw,46px)/1.05 var(--disp);letter-spacing:-.035em}
+.hl .w:last-child>span{color:var(--acc)}
+.lead{margin-top:18px;color:var(--mut);font-size:16px;line-height:1.62}
+.ins{margin-top:20px;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--acc) 8%,transparent);border:1px solid color-mix(in srgb,var(--acc) 24%,transparent)}
+.ins .k{display:block;font:500 11.5px var(--mono);color:var(--acc);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ins p{font-size:15px;line-height:1.55}
+.more{margin-top:14px}
+.more summary{cursor:pointer;color:var(--mut);font-size:14px;list-style:none;display:inline-flex;gap:8px;align-items:center}
+.more summary::-webkit-details-marker{display:none}
+.more summary::before{content:'+';display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line2);font-size:13px;line-height:1}
+.more[open] summary::before{content:'–'}
+.more summary:hover{color:var(--fg)}
+.more p{margin-top:10px;font-size:14.5px;color:var(--mut)}
+.more p.fact::before{content:'Did you know? ';color:var(--acc);font-weight:600}
+.right{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);min-width:0;min-height:min(640px,calc(100dvh - 190px))}
+.board{position:relative;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:380px;padding:clamp(28px,4vh,48px) 20px}
+.board::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(380px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.045),transparent 65%)}
+.detail{min-height:88px;display:flex;align-items:center;padding:14px 20px;border-top:1px solid var(--line);background:rgba(255,255,255,.02);transition:opacity .6s}
+.story.launch .detail{opacity:0}
+@media (max-width:980px){
+  .story{grid-template-columns:minmax(0,1fr);gap:18px}
+  .story.launch{grid-template-columns:minmax(0,1fr)}
+  .story.launch .cap{display:none}
+  .cap{align-self:start;order:2}
+  .right{order:1}
+  .right{min-height:0}
+  .board{min-height:300px;padding:26px 12px}
+  .hl{font-size:clamp(28px,7vw,40px)}
+}
+
+/* ---------- the tokens: every piece of the phrase on the stage ---------- */
+#ghosts{position:fixed;inset:0;z-index:5;pointer-events:none}
+.view{--u:1;position:relative;width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(14px*var(--u))}
+.tk{position:relative;transform-origin:0 0;user-select:none;-webkit-user-select:none}
+.tk[data-ci]{cursor:pointer}
+.deco{pointer-events:none}
+
+/* the whole word, before it splits */
+.v-word{gap:0;flex-wrap:nowrap}
+.lt{display:block;font:800 calc(112px*var(--u))/1.1 var(--disp);letter-spacing:-.03em;color:#fff;text-shadow:0 0 50px color-mix(in srgb,var(--cc) 45%,transparent);white-space:pre}
+.lt .lg{display:block;transition:color .3s}
+.lt.hit .lg{color:var(--cc)}
+.lt .ls{position:absolute;left:50%;top:100%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:6px;font:600 calc(16px*var(--u) + 6px)/1.2 var(--mono);opacity:0;white-space:nowrap;text-shadow:none}
+.lt:nth-of-type(even) .ls{margin-top:calc(6px + 2.7em)}
+.lt:nth-of-type(even) .ls::before{content:'';position:absolute;left:50%;bottom:100%;width:1px;height:2.4em;background:linear-gradient(transparent,var(--cc));opacity:.5}
+.lt .ls b{color:var(--cc)}
+.lt .ls i{font-style:normal;font-weight:500;color:var(--mut);font-size:.7em;letter-spacing:.04em}
+.scanbar{position:absolute;top:-30%;bottom:-60%;width:3px;left:0;border-radius:3px;background:linear-gradient(transparent,#fff 30%,var(--acc) 70%,transparent);box-shadow:0 0 34px 8px color-mix(in srgb,var(--acc) 55%,transparent);opacity:0;pointer-events:none}
+.bootcap{position:absolute;left:0;right:0;bottom:calc(100% + 26px);text-align:center;font:500 13px var(--mono);color:var(--mut);letter-spacing:.14em;text-transform:uppercase;opacity:0}
+
+/* 1 · character tiles */
+.tile,.ntile{display:grid;place-items:center;width:calc(78px*var(--u));height:calc(96px*var(--u));border-radius:calc(18px*var(--u));background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 24%,#0c0c10),color-mix(in srgb,var(--cc) 7%,#0a0a0d));border:1px solid color-mix(in srgb,var(--cc) 52%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -18px color-mix(in srgb,var(--cc) 75%,transparent);transition:translate .35s cubic-bezier(.16,1,.3,1),box-shadow .3s;overflow:visible}
+.tile .gl{font:700 calc(46px*var(--u))/1 var(--disp);color:#fff;white-space:pre}
+.tile .ix{position:absolute;top:calc(100% + 8px);left:0;right:0;text-align:center;font:500 calc(10px*var(--u) + 2px) var(--mono);color:var(--dim)}
+.tile:hover,.ntile:hover,.byte:hover,.mbyte:hover{translate:0 -4px}
+.tile.sel,.ntile.sel,.byte.sel,.lbl.sel{box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 2px var(--cc),0 0 44px -6px var(--cc)}
+.tile::after,.ntile::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.14) 50%,transparent 65%);background-size:250% 100%;background-position:120% 0;opacity:0;pointer-events:none}
+.v-chars.idle .tile::after,.v-sum.idle .tile::after{opacity:1;animation:shine 5s ease-in-out infinite;animation-delay:calc(var(--i,0)*.12s)}
+
+/* 2 · number cards */
+.ntile{width:calc(100px*var(--u));height:calc(118px*var(--u));grid-template-rows:auto 1fr auto;padding:calc(11px*var(--u)) 0}
+.ntile .gl{font:700 calc(20px*var(--u))/1 var(--disp);color:var(--cc);white-space:pre}
+.ntile .nm{font:700 calc(30px*var(--u))/1 var(--mono);color:#fff;align-self:center;transition:opacity .3s}
+.ntile .up{font:500 calc(9px*var(--u) + 2px) var(--mono);color:var(--dim)}
+.ntile.hit{animation:hit .7s ease-out}
+.scan{position:absolute;top:-30px;bottom:-30px;left:0;width:2px;background:#fff;box-shadow:0 0 26px 6px var(--acc);opacity:0;pointer-events:none}
+
+/* 3 · bytes, grouped by character */
+.v-bytes{gap:calc(30px*var(--u)) calc(20px*var(--u));align-items:flex-start}
+.grp{display:flex;flex-direction:column;align-items:center;gap:calc(10px*var(--u));padding-bottom:30px}
+.gb{display:flex;gap:calc(8px*var(--u))}
+.byte{display:grid;place-items:center;align-content:center;width:calc(72px*var(--u));height:calc(72px*var(--u));border-radius:calc(14px*var(--u));background:color-mix(in srgb,var(--cc) 15%,#0b0b0e);border:1px solid color-mix(in srgb,var(--cc) 48%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 30px -16px color-mix(in srgb,var(--cc) 70%,transparent);transition:translate .35s cubic-bezier(.16,1,.3,1),box-shadow .3s}
+.byte b{font:700 calc(25px*var(--u))/1 var(--mono)}
+.byte small{font:500 calc(9px*var(--u) + 2px) var(--mono);color:var(--dim);margin-top:calc(6px*var(--u))}
+.brk{position:relative;width:100%;height:12px;border:2px solid color-mix(in srgb,var(--cc) 60%,transparent);border-top:0;border-radius:0 0 8px 8px}
+.brk span{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);white-space:nowrap;font:500 12px var(--mono);color:var(--mut)}
+
+/* 4 · binary rows */
+.v-bin{display:grid;grid-template-columns:repeat(var(--cols),max-content);gap:calc(10px*var(--u)) calc(34px*var(--u));justify-content:center;align-items:center}
+.pvh{display:flex;align-items:center;gap:calc(5px*var(--u));padding-left:calc(4px + 62px*var(--u));font:500 calc(8px*var(--u) + 3px) var(--mono);color:var(--dim)}
+.pvh span{width:calc(32px*var(--u));text-align:center}
+.brow{display:flex;align-items:center;gap:calc(10px*var(--u));padding:4px;border-radius:14px;transition:background .3s}
+.brow.sel,.mrow.sel{background:rgba(255,255,255,.05)}
+.lbl{width:calc(52px*var(--u));height:calc(44px*var(--u));display:grid;place-items:center;border-radius:calc(10px*var(--u));font:700 calc(15px*var(--u) + 3px) var(--mono);background:color-mix(in srgb,var(--cc) 15%,#0b0b0e);border:1px solid color-mix(in srgb,var(--cc) 48%,transparent);transition:box-shadow .3s}
+.bits{display:flex;gap:calc(5px*var(--u))}
+.bit{display:grid;place-items:center;width:calc(32px*var(--u));height:calc(44px*var(--u));border-radius:calc(8px*var(--u));font:700 calc(20px*var(--u))/1 var(--mono);transition:background .25s,color .25s,box-shadow .25s,border-color .25s}
+.bit.b1{background:color-mix(in srgb,var(--cc) 36%,#101014);color:#fff;border:1px solid color-mix(in srgb,var(--cc) 75%,transparent);box-shadow:0 0 18px -4px var(--cc)}
+.bit.b0{background:rgba(255,255,255,.025);color:var(--dim);border:1px solid var(--line)}
+.v-bin .bit{cursor:pointer;transition:background .25s,color .25s,box-shadow .25s,translate .25s}
+.v-bin .bit:hover{translate:0 -3px;border-color:rgba(255,255,255,.4)}
+.eq{width:calc(30px*var(--u) + 10px);font:700 calc(16px*var(--u) + 4px) var(--disp);color:var(--mut);text-align:center;white-space:pre}
+
+/* 5 · memory */
+.v-mem{flex-direction:column;gap:14px}
+.ram-h{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.mgrid{display:grid;grid-template-rows:repeat(var(--rows),auto);grid-auto-flow:column;gap:calc(5px*var(--u)) calc(26px*var(--u));padding:calc(14px*var(--u));border-radius:18px;background:rgba(0,0,0,.4);border:1px solid var(--line);box-shadow:0 40px 80px -40px color-mix(in srgb,var(--acc) 50%,transparent)}
+.mrow{display:flex;align-items:center;gap:calc(12px*var(--u));padding:calc(3px*var(--u)) calc(8px*var(--u));border-radius:8px;transition:background .3s}
+.mrow.empty{opacity:.45}
+.mrow.empty .bits i{display:block;width:calc(22px*var(--u));height:calc(28px*var(--u));border-radius:5px;border:1px dashed var(--line2)}
+.ad{font:500 calc(11px*var(--u) + 3px) var(--mono);color:var(--dim);white-space:nowrap}
+.mrow.wr .ad{animation:wr 1.1s ease-out}
+.v-mem .bit{width:calc(22px*var(--u));height:calc(28px*var(--u));font-size:calc(13px*var(--u) + 2px);border-radius:5px}
+.mv{font:500 calc(11px*var(--u) + 3px) var(--mono);color:var(--mut);min-width:calc(30px*var(--u) + 8px);text-align:right}
+
+/* 6 · electricity: the same bits as wire levels, 8 wires side by side */
+.v-volt{flex-direction:column;gap:16px}
+.vg{display:grid;grid-template-columns:auto repeat(var(--B),calc(28px*var(--u))) auto;row-gap:calc(9px*var(--u));align-items:center}
+.wl{font:500 11px var(--mono);color:var(--dim);padding-right:12px;white-space:nowrap;text-align:right}
+.wl small{color:var(--mut);font-size:11px;margin-left:4px}
+.v-volt .bit{width:auto;height:calc(30px*var(--u));border-radius:0;background:none;border:0;box-shadow:none;color:transparent;font-size:0}
+.v-volt .bit::before{content:'';position:absolute;left:0;right:0;height:3px;border-radius:2px;background:var(--lv)}
+.v-volt .bit.b1{--lv:#4ade80}
+.v-volt .bit.b1::before{top:0;box-shadow:0 0 10px #4ade80}
+.v-volt .bit.b0{--lv:rgba(74,222,128,.32)}
+.v-volt .bit.b0::before{bottom:0}
+.v-volt .bit.ed::after{content:'';position:absolute;left:-1px;top:0;bottom:0;width:3px;border-radius:2px;background:rgba(74,222,128,.75)}
+.v-volt .bit.sel{background:rgba(255,255,255,.06)}
+.v-volt.live .bit.b1::before{animation:zap var(--cyc) linear infinite;animation-delay:calc(var(--j)*90ms)}
+@media (max-width:600px){.wn{display:none}.v-volt .pin{width:0;margin-left:0}.wl{padding-right:8px}}
+.pin{width:calc(30px*var(--u) + 14px);height:2px;margin-left:8px;background:linear-gradient(90deg,rgba(74,222,128,.55),transparent)}
+.tick{font:600 calc(11px*var(--u) + 3px) var(--disp);color:var(--dim);text-align:center;padding-top:6px;white-space:pre;cursor:pointer;pointer-events:auto}
+.tick.on{color:var(--fg)}
+.cpu-tag{font:500 12px var(--mono);color:var(--mut);letter-spacing:.08em;text-align:center}
+
+/* 7 · CPU */
+.v-cpu{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:clamp(16px,2.4vw,34px);align-items:center;justify-content:center}
+.cmem{display:flex;flex-direction:column;gap:8px}
+.ck{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.cm-list{display:grid;grid-template-rows:repeat(var(--rows),auto);grid-auto-flow:column;gap:6px}
+.mbyte{display:grid;grid-template-columns:auto 3ch 2ch;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--cc) 11%,#0b0b0e);border:1px solid color-mix(in srgb,var(--cc) 38%,transparent);font:500 13px var(--mono);transition:translate .35s,box-shadow .3s}
+.mbyte .ad{font-size:11px}
+.mbyte b{text-align:right}
+.mbyte i{font:700 15px var(--disp);color:var(--cc);text-align:center;white-space:pre}
+.mbyte.cur{box-shadow:0 0 0 2px var(--acc),0 0 30px -6px var(--acc)}
+.mbyte.chg{animation:chg 1.1s ease-out}
+.chip{position:relative;width:clamp(210px,19vw,250px);aspect-ratio:1;padding:11px;border-radius:26px;background:
+  repeating-linear-gradient(90deg,transparent 0 16px,rgba(255,255,255,.22) 16px 20px,transparent 20px 30px) 0 0/100% 7px no-repeat,
+  repeating-linear-gradient(90deg,transparent 0 16px,rgba(255,255,255,.22) 16px 20px,transparent 20px 30px) 0 100%/100% 7px no-repeat,
+  repeating-linear-gradient(0deg,transparent 0 16px,rgba(255,255,255,.22) 16px 20px,transparent 20px 30px) 0 0/7px 100% no-repeat,
+  repeating-linear-gradient(0deg,transparent 0 16px,rgba(255,255,255,.22) 16px 20px,transparent 20px 30px) 100% 0/7px 100% no-repeat}
+.die{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px;border-radius:18px;background:linear-gradient(145deg,#1b1b22,#0b0b0f);border:1px solid var(--line2);box-shadow:0 30px 70px -26px color-mix(in srgb,var(--acc) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.08);transition:box-shadow .3s}
+.chip.busy .die{box-shadow:0 0 0 1px var(--acc),0 0 50px -6px var(--acc),inset 0 1px 0 rgba(255,255,255,.08)}
+.chip.done .die{box-shadow:0 0 0 1px #4ade80,0 0 50px -8px #4ade80}
+.die-h{display:flex;justify-content:space-between;align-items:center}
+.phase{font:500 10.5px var(--mono);padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.phase.on{background:var(--acc);color:#000}
+.asm{font:700 16px var(--mono);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx{font:500 11.5px var(--mono);color:var(--dim)}
+.regs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rg{padding:6px 4px;border-radius:8px;background:rgba(255,255,255,.04);text-align:center;transition:background .3s}
+.rg small{display:block;font:500 10px var(--mono);color:var(--dim)}
+.rg b{font:700 13px var(--mono);white-space:nowrap}
+.rg.hot{background:color-mix(in srgb,var(--acc) 35%,transparent)}
+.pg{min-width:0;display:flex;flex-direction:column;gap:8px}
+.prog{list-style:none;font:500 12.5px var(--mono);display:flex;flex-direction:column;gap:1px}
+.prog li{display:grid;grid-template-columns:2.2em 6.6em minmax(0,1fr);gap:8px;padding:4px 10px;border-radius:8px;color:var(--dim);white-space:nowrap;transition:background .2s,color .2s}
+.prog li .a{color:var(--mut);overflow:hidden;text-overflow:ellipsis}
+.prog li.on{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--fg)}
+.prog li.on .a{color:#fff}
+.flyer{position:fixed;left:0;top:0;z-index:60;padding:4px 9px;border-radius:8px;background:var(--acc);color:#000;font:700 13px var(--mono);pointer-events:none;box-shadow:0 0 24px var(--acc);white-space:nowrap}
+@media (max-width:860px){
+  .v-cpu{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .cm-list{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));width:100%}
+  .cmem,.pg{width:100%}
+}
+
+/* summary */
+.v-sum{flex-direction:column;gap:calc(30px*var(--u) + 10px)}
+.sum-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12px*var(--u))}
+.jr{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;width:100%;max-width:860px;pointer-events:auto}
+.js{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:6px;min-width:0;padding:10px 13px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line);text-align:left;transition:border-color .2s,transform .2s,background .2s}
+.js:hover{border-color:var(--acc);transform:translateY(-3px);background:rgba(255,255,255,.05)}
+.js small{font:500 10.5px var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.js b{font:600 15px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
+.js svg{display:block;width:80px;height:18px;color:#4ade80}
+.jr .ar{align-self:center;color:var(--dim)}
+
+/* ---------- detail strip ---------- */
+.dt{display:flex;align-items:center;gap:14px 20px;width:100%;min-width:0;flex-wrap:wrap}
+.dt-k{font:500 11.5px var(--mono);color:var(--acc);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.dt-big{font:800 42px/1 var(--disp);color:var(--cc);min-width:50px;text-align:center;white-space:pre}
+.dt-txt{flex:1;min-width:220px;font-size:15px;color:var(--mut)}
+.dt-txt b{color:var(--fg)}
+.hint{color:var(--dim)}
+.lnk{color:var(--acc);text-decoration:underline;text-underline-offset:3px}
+.ruler{flex:1 1 300px;min-width:0;display:flex;justify-content:center;gap:4px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.ruler span{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;width:48px;padding:7px 0;border-radius:10px;background:rgba(255,255,255,.03);font:500 10.5px var(--mono);color:var(--dim)}
+.ruler span b{font:600 19px/1.1 var(--disp);color:var(--mut);white-space:pre}
+.ruler span.on{background:color-mix(in srgb,var(--cc) 26%,transparent);color:#fff;box-shadow:0 0 0 1px var(--cc)}
+.ruler span.on b{color:#fff}
+.recipe{display:grid;grid-template-columns:auto auto;gap:5px 14px;font:600 15px var(--mono);align-items:center;letter-spacing:.04em}
+.recipe small{font:500 11px var(--txt);color:var(--dim);letter-spacing:0}
+.recipe i{font-style:normal}
+.recipe .mk{color:var(--dim)}
+.recipe .pl{color:var(--cc)}
+.recipe .x{color:var(--dim);opacity:.55}
+.pv{display:flex;gap:4px;flex:0 1 360px;min-width:0}
+.pvc{display:flex;flex-direction:column;align-items:center;flex:1 1 42px;min-width:0;max-width:42px;padding:5px 0;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--line);font:500 10.5px var(--mono);color:var(--dim);transition:background .2s,border-color .2s}
+.pvc b{font:700 17px var(--mono);color:var(--dim)}
+.pvc.on{background:color-mix(in srgb,var(--cc) 24%,transparent);border-color:color-mix(in srgb,var(--cc) 60%,transparent);color:var(--fg)}
+.pvc.on b{color:#fff}
+.sum{font:500 15px var(--mono);color:var(--mut)}
+.sum b{color:#fff;font-size:20px}
+.dt-addr{font:700 26px var(--mono);color:var(--acc)}
+.lv{display:flex;gap:4px}
+.lv span{display:flex;flex-direction:column;align-items:center;gap:4px;width:30px;font:600 13px var(--mono);color:var(--dim)}
+.lv span i{display:block;width:100%;height:30px;border-radius:4px;border:1px solid var(--line)}
+.lv .hi i{border-top:3px solid #4ade80;box-shadow:0 -6px 14px -8px #4ade80}
+.lv .lo i{border-bottom:3px solid rgba(74,222,128,.35)}
+.lv .hi b{color:#fff}
+.cbtns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:10px 18px;border-radius:12px;border:1px solid var(--line2);font-weight:600;font-size:14px;white-space:nowrap;transition:transform .2s,background .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);background:rgba(255,255,255,.05)}
+.btn.pri{background:var(--fg);color:#000;border-color:transparent}
+.btn.pri:hover:not(:disabled){background:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font:800 32px/1 var(--disp);color:#fff}
+.stat small{color:var(--dim);font-size:12.5px}
+.ml{margin-left:auto}
+
+/* ---------- loader, About, toast ---------- */
+#loader{position:fixed;inset:0;z-index:100;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--bg)}
+.ld-logo{display:grid;grid-template-columns:repeat(3,10px);gap:4px}
+.ld-logo i{width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.12);animation:ld 1.2s infinite}
+.ld-logo i:nth-child(2){animation-delay:.1s}.ld-logo i:nth-child(3){animation-delay:.2s}.ld-logo i:nth-child(4){animation-delay:.3s}.ld-logo i:nth-child(5){animation-delay:.4s}.ld-logo i:nth-child(6){animation-delay:.5s}.ld-logo i:nth-child(7){animation-delay:.6s}.ld-logo i:nth-child(8){animation-delay:.7s}.ld-logo i:nth-child(9){animation-delay:.8s}
+.ld-name{font:700 16px var(--disp)}
+.ld-sub{font:500 11px var(--mono);color:var(--dim);letter-spacing:.2em;text-transform:uppercase}
+.about{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.about-card{position:relative;width:min(520px,100%);padding:32px;border-radius:24px;background:#111115;border:1px solid var(--line2);display:flex;flex-direction:column;gap:12px;color:var(--mut);font-size:15px}
+.about-card h2{font:800 30px var(--disp);color:var(--fg);letter-spacing:-.03em}
+.about-k{font:500 11px var(--mono);color:var(--acc);text-transform:uppercase;letter-spacing:.12em}
+.about-s{font-size:13px}
+.about-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.07);font-size:20px;line-height:1}
+/* ---------- first visit: welcome ---------- */
+.welcome{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:20px;overflow:auto;background:rgba(0,0,0,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.wc-card{position:relative;width:min(560px,100%);padding:30px 32px 26px;border-radius:24px;background:linear-gradient(180deg,#16161c,#0f0f13);border:1px solid var(--line2);box-shadow:0 40px 120px -30px color-mix(in srgb,var(--acc) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.06);color:var(--mut);font-size:15px;display:flex;flex-direction:column;gap:14px}
+.wc-k{font:500 11px var(--mono);color:var(--acc);text-transform:uppercase;letter-spacing:.14em}
+.wc-card h2{font:800 clamp(26px,4.4vw,34px)/1.05 var(--disp);color:var(--fg);letter-spacing:-.035em;padding-right:30px;text-wrap:balance}
+.wc-lead{font-size:16px;line-height:1.5}
+.wc-route,.wc-tips{margin:0;padding:0;list-style:none}
+.wc-route{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:4px 0 2px}
+.wc-route::before{content:'';position:absolute;left:calc(100% / 14);right:calc(100% / 14);top:13px;height:1px;background:var(--line2)}
+.wc-route li{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;font:500 10.5px var(--mono);color:var(--dim);text-align:center}
+.wc-route b{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#16161c;border:1px solid var(--line2);color:var(--mut);font:600 11px var(--mono);animation:wcn 4.2s calc(var(--i) * .32s + 1s) infinite}
+@keyframes wcn{0%,24%,100%{border-color:var(--line2);color:var(--mut);background:#16161c;box-shadow:0 0 0 0 transparent}4%,12%{border-color:var(--acc);color:#fff;background:color-mix(in srgb,var(--acc) 24%,#16161c);box-shadow:0 0 16px -2px var(--acc)}}
+.wc-tips{display:flex;flex-direction:column;gap:10px;margin:2px 0}
+.wc-tips li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;align-items:center;font-size:14.5px;line-height:1.45}
+.wc-tips kbd{justify-self:start;padding:5px 8px;border-radius:8px;border:1px solid var(--line2);border-bottom-width:2px;background:rgba(255,255,255,.04);font:600 12px var(--mono);color:var(--fg);white-space:nowrap}
+.wc-tips b{color:var(--fg);font-weight:600}
+.wc-tips kbd .ar{font-size:15px;line-height:1}
+.wc-act{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.wc-btn{padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;transition:transform .2s,border-color .2s}
+.wc-btn:hover{transform:translateY(-1px)}
+.wc-btn.sec{border:1px solid var(--line2);color:var(--fg)}
+.wc-btn.sec:hover{border-color:var(--acc)}
+.wc-btn.pri{background:var(--fg);color:#000}
+.wc-btn:focus-visible,.about-link:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.about-link{color:var(--acc);text-decoration:underline;text-underline-offset:3px;font:inherit;padding:0}
+.simple .wc-route b{animation:none}
+@media (prefers-reduced-motion:reduce){.wc-route b{animation:none}}
+@media (max-width:480px){.wc-card{padding:24px 20px 20px;gap:12px}.wc-route li span{display:none}.wc-tips li{grid-template-columns:66px minmax(0,1fr);font-size:14px}.wc-tips kbd{font-size:11px;padding:4px 6px}.wc-act .wc-btn{flex:1}}
+.toast{position:fixed;left:50%;bottom:96px;z-index:80;padding:12px 18px;border-radius:14px;background:#1a1a20;border:1px solid var(--line2);font-size:14px;max-width:min(520px,90vw);transform:translateX(-50%)}
+
+/* ---------- keyframes ---------- */
+@keyframes blink{50%{opacity:0}}
+@keyframes sheen{to{background-position:-200% 0}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes shine{0%,62%{background-position:120% 0}88%,100%{background-position:-120% 0}}
+@keyframes hit{0%{filter:brightness(2.2) saturate(1.4)}100%{filter:none}}
+@keyframes wr{0%{color:#fff;text-shadow:0 0 14px var(--acc)}100%{color:var(--dim)}}
+@keyframes zap{0%{background:#fff;box-shadow:0 0 20px 4px #4ade80}7%{background:#4ade80;box-shadow:0 0 10px #4ade80}100%{background:#4ade80;box-shadow:0 0 10px #4ade80}}
+@keyframes chg{0%{box-shadow:0 0 0 2px #fff,0 0 40px #fff;background:color-mix(in srgb,var(--cc) 50%,#0b0b0e)}100%{}}
+@keyframes ld{50%{background:var(--acc);box-shadow:0 0 10px var(--acc)}}
+
+/* ---------- simple mode and reduced motion ---------- */
+.simple .hbus{display:none}
+.simple .grad>span,.simple .v-volt.live .bit.b1::before,.simple .tile::after{animation:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ================= v10 · every step is an instrument window ================= */
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{--spring:cubic-bezier(.22,1,.36,1);--hair:rgba(255,255,255,.14)}
+/* numbers never jitter while they count */
+.nm,.up,.byte b,.byte small,.lbl,.mv,.ad,.mbyte,.rg b,.stat b,.dt-addr,.ruler,.recipe,.pvh,.pv,.sum,.where,.wbadge,.walloc,.wmeta,#winSel,.ls,.hx,.asm,.prog,.js b,.live,.bitline,.lv,.tick,.ix,.v-volt .bit,.albits,.wfx text,[data-cu]{font-variant-numeric:tabular-nums}
+/* top-lit hairline surfaces */
+.ins,.js,.mgrid,.hbtn,.pill,.nav:not(.primary),.detail .btn:not(.pri){border-top-color:var(--hair)}
+.ins,.js,.mgrid{box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.rg{box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.die{border-top-color:rgba(255,255,255,.2)}
+
+/* ---------- the window ---------- */
+.win{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;min-width:0;border-radius:18px;background:linear-gradient(180deg,rgba(21,21,27,.88),rgba(11,11,15,.84));border:1px solid rgba(255,255,255,.07);border-top-color:var(--hair);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.3),0 28px 56px -28px rgba(0,0,0,.9),0 60px 120px -60px color-mix(in srgb,var(--acc) 42%,transparent);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:background .7s,border-color .7s,box-shadow 1s}
+.win::before{content:'';position:absolute;left:12%;right:12%;top:-1px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);pointer-events:none;z-index:3}
+.win::after{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;background:conic-gradient(from var(--ang),transparent 0 62%,color-mix(in srgb,var(--acc) 60%,transparent) 80%,#fff 86%,transparent 92%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0}
+.win.sweep::after{animation:sweep 1s var(--spring)}
+/* progress hairline along the top edge */
+.win-prog{position:absolute;left:18px;right:18px;top:0;height:1.5px;background:rgba(255,255,255,.05);pointer-events:none;z-index:4;overflow:hidden;border-radius:2px}
+.win-prog::after{content:'';position:absolute;inset:0;transform:scaleX(var(--p,0));transform-origin:0 50%;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 30%,transparent),var(--acc));box-shadow:0 0 10px var(--acc);transition:transform .9s var(--spring),background .7s}
+/* title bar: step pill · app name · allocation */
+.win-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;height:48px;padding:0 14px;border-bottom:1px solid var(--line);background:linear-gradient(rgba(255,255,255,.028),transparent);border-radius:18px 18px 0 0;transition:border-color .6s}
+.wstep,.walloc{display:inline-flex;align-items:center;height:24px;border-radius:7px;font:600 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.wstep{justify-self:start;gap:7px;padding:0 9px 0 8px;color:var(--mut);background:rgba(255,255,255,.04);border:1px solid var(--line);border-top-color:var(--hair)}
+.wled{width:6px;height:6px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc);transition:background .7s,box-shadow .7s}
+.wbadge{color:var(--fg);min-width:2ch;justify-items:center}
+.wof{color:var(--dim)}
+.win[data-v=word] .wof,.win[data-v=summary] .wof{display:none}
+.wbadge,.wt{display:inline-grid;overflow:hidden;white-space:nowrap}
+.wbadge>span,.wt>span{grid-area:1/1}
+.wname{justify-self:center;display:flex;align-items:center;gap:9px;min-width:0;font:600 13.5px var(--txt);letter-spacing:-.005em;color:var(--fg)}
+.wname::before{content:'';flex:none;width:13px;height:13px;border-radius:4px;border:1.5px solid color-mix(in srgb,var(--acc) 75%,transparent);background:color-mix(in srgb,var(--acc) 20%,transparent);box-shadow:0 0 10px -2px var(--acc);transition:border-color .7s,background .7s,box-shadow .7s}
+.wt{height:20px;line-height:20px}
+.walloc{justify-self:end;gap:6px;padding:0 9px;letter-spacing:.08em;color:var(--mut);background:color-mix(in srgb,var(--acc) 9%,transparent);border:1px solid color-mix(in srgb,var(--acc) 26%,transparent);transition:background .7s,border-color .7s}
+.walloc b{color:var(--fg);font-weight:700}
+.walloc i{font-style:normal;color:var(--acc);opacity:.85}
+/* body: the stage itself, over a background that is different on every step */
+.win-body{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-height:0}
+.board-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.bgp{position:absolute;inset:0;-webkit-mask-image:radial-gradient(ellipse 80% 75% at 50% 50%,#000 25%,transparent 82%);mask-image:radial-gradient(ellipse 80% 75% at 50% 50%,#000 25%,transparent 82%);background:radial-gradient(ellipse 60% 55% at 50% 45%,color-mix(in srgb,var(--bc,#60a5fa) 16%,transparent),transparent 70%)}
+.bgp::before{content:'';position:absolute;inset:0;opacity:.9}
+.bgp[data-v=word]{--bc:#60a5fa}
+.bgp[data-v=chars]{--bc:#60a5fa}
+.bgp[data-v=chars]::before{background:radial-gradient(rgba(255,255,255,.09) 1.4px,transparent 1.6px) 0 0/22px 22px}
+.bgp[data-v=numbers]{--bc:#a78bfa}
+.bgp[data-v=numbers]::before{background:repeating-linear-gradient(0deg,rgba(255,255,255,.055) 0 1px,transparent 1px 36px),linear-gradient(90deg,transparent calc(50% - .5px),rgba(167,139,250,.14) calc(50% - .5px) calc(50% + .5px),transparent calc(50% + .5px))}
+.bgp[data-v=bytes]{--bc:#2dd4bf}
+.bgp[data-v=bytes]::before{background:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 12px,transparent 12px 24px),repeating-linear-gradient(0deg,transparent 0 95px,rgba(45,212,191,.12) 95px 96px)}
+.bgp[data-v=binary]{--bc:#fbbf24}
+.bgp[data-v=binary]::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='168' height='120'%3E%3Cg font-family='monospace' font-size='13' fill='%23fff' fill-opacity='.075'%3E%3Ctext x='6' y='20'%3E0 1 1 0 1 0 0 1 0 1%3C/text%3E%3Ctext x='6' y='50'%3E1 0 0 1 0 1 1 0 1 1%3C/text%3E%3Ctext x='6' y='80'%3E0 0 1 1 0 1 0 0 1 0%3C/text%3E%3Ctext x='6' y='110'%3E1 1 0 0 1 0 1 1 0 0%3C/text%3E%3C/g%3E%3C/svg%3E") 0 0/168px 120px;animation:drift 30s linear infinite}
+.bgp[data-v=memory]{--bc:#f472b6}
+.bgp[data-v=memory]::before{background:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/128px 128px,linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/128px 128px,linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/32px 32px,linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/32px 32px}
+.bgp[data-v=voltage]{--bc:#4ade80}
+.bgp[data-v=voltage]::before{background:linear-gradient(rgba(74,222,128,.11) 1px,transparent 1px) 0 0/100% 40px,linear-gradient(90deg,rgba(74,222,128,.11) 1px,transparent 1px) 0 0/40px 100%,linear-gradient(rgba(74,222,128,.045) 1px,transparent 1px) 0 0/100% 8px,linear-gradient(90deg,rgba(74,222,128,.045) 1px,transparent 1px) 0 0/8px 100%}
+.bgp[data-v=cpu]{--bc:#fb923c}
+.bgp[data-v=cpu]::before{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='1.5'%3E%3Cpath d='M0 40 H60 L80 60 H140 M200 40 H170 L150 20 V0 M20 200 V150 L40 130 H100 M200 120 H130 L110 140 V200 M60 0 V20 L90 50'/%3E%3C/g%3E%3Cg fill='%23fff' fill-opacity='.14'%3E%3Ccircle cx='140' cy='60' r='3'/%3E%3Ccircle cx='100' cy='130' r='3'/%3E%3Ccircle cx='90' cy='50' r='3'/%3E%3Ccircle cx='130' cy='120' r='3'/%3E%3C/g%3E%3C/svg%3E") 0 0/200px 200px}
+.bgp[data-v=summary]{--bc:#c084fc}
+.bgp[data-v=summary]::before{background:radial-gradient(1.5px 1.5px at 12% 22%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 32% 68%,rgba(255,255,255,.4),transparent),radial-gradient(1.8px 1.8px at 58% 18%,rgba(255,255,255,.5),transparent),radial-gradient(1.2px 1.2px at 74% 52%,rgba(255,255,255,.4),transparent),radial-gradient(1.5px 1.5px at 88% 30%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 44% 86%,rgba(255,255,255,.4),transparent) 0 0/360px 280px;animation:twinkle 4s ease-in-out infinite alternate}
+
+/* status bar */
+.win-status{display:flex;align-items:center;justify-content:space-between;gap:14px;height:34px;padding:0 16px;border-top:1px solid var(--line);font:500 11.5px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;border-radius:0 0 18px 18px}
+.win-status .l,.win-status .r{display:flex;align-items:center;gap:14px;min-width:0;overflow:hidden}
+.wlive{display:flex;align-items:center;gap:7px;color:var(--mut)}
+.wlive i{width:7px;height:7px;border-radius:50%;background:#28c840;animation:pulse 2s infinite}
+#winSel,.wmeta{overflow:hidden;text-overflow:ellipsis}
+.wkeys kbd{font:500 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px solid var(--line2);border-top-color:var(--hair);color:var(--mut)}
+/* overlay for connectors that join the stage to the inspector */
+.wfx{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:4}
+.wfx .ml{fill:none;stroke:var(--acc);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1}
+.wfx .ml-glow{fill:none;stroke:var(--acc);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.12}
+.wfx .ml-st,.wfx .ml-end{fill:var(--acc)}
+.wfx .ml-dot{fill:#fff}
+.wfx .ml-t{font:600 9.5px var(--mono);letter-spacing:.12em;fill:var(--acc)}
+/* skip the launch */
+.wskip{display:none}
+.launching .wskip{display:inline-flex;position:absolute;right:16px;bottom:14px;z-index:6;align-items:center;gap:8px;padding:7px 12px;border-radius:9px;font:500 12.5px var(--txt);color:var(--mut);background:rgba(255,255,255,.05);border:1px solid var(--line2);border-top-color:var(--hair);animation:fadein .35s .25s both}
+.wskip kbd{font:500 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px solid var(--line2);color:var(--dim)}
+.wskip:hover{color:var(--fg);border-color:rgba(255,255,255,.3)}
+/* while the phrase is being scanned the window is still closed: only the words float */
+.story.launch .win{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.story.launch .win::before,.story.launch .win-prog{opacity:0}
+.story.launch .win-bar,.story.launch .win-status{border-color:transparent;background:none}
+.win-bar>*,.win-status>*{transition:opacity .5s .2s,transform .5s .2s var(--spring)}
+.story.launch .win-bar>*{opacity:0;transform:translateY(-8px)}
+.story.launch .win-status>*{opacity:0;transform:translateY(8px)}
+.story.launch .board-bg{opacity:0}
+.board-bg{transition:opacity .8s}
+
+/* ---------- 2 · the scanner leaves a glow trail, numbers lock in ---------- */
+.scan::before{content:'';position:absolute;right:1px;top:12%;bottom:12%;width:150px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--acc) 26%,transparent));-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.ntile .nm.lock{animation:lock .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes lock{0%{transform:scale(1.24);text-shadow:0 0 18px var(--cc)}60%{transform:scale(.96)}100%{transform:none;text-shadow:none}}
+
+/* ---------- 3 · payload bits drop into the UTF-8 pattern ---------- */
+.recipe i{display:inline-block}
+
+/* ---------- 5 · address bus ---------- */
+.mrow.sel .ad{color:var(--acc)}
+.ad.lit,.dt-addr.lit{animation:adlit 1s var(--spring)}
+@keyframes adlit{0%{color:#fff;text-shadow:0 0 16px var(--acc),0 0 3px #fff}100%{text-shadow:0 0 0 transparent}}
+
+/* ---------- 6 · logic analyser ---------- */
+.vg{grid-template-rows:repeat(8,calc(30px*var(--u))) auto;column-gap:0}
+.tr{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 4px rgba(74,222,128,.55))}
+.tr .ln{fill:none;stroke:#4ade80;stroke-width:1.8;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.tr .ar{fill:rgba(74,222,128,.09)}
+.tr .bl{fill:none;stroke:rgba(74,222,128,.2);stroke-width:1;stroke-dasharray:2 5;vector-effect:non-scaling-stroke}
+.v-volt .bit{--bc:rgba(74,222,128,.42);display:grid;place-items:center;z-index:1;font:600 calc(8px*var(--u) + 4px)/1 var(--mono);color:var(--bc)}
+.v-volt .bit.b1{--bc:rgba(220,252,231,.8)}
+.v-volt .tick{--bc:var(--dim);color:var(--bc)}
+.v-volt .tick.on{--bc:var(--fg)}
+.tr,.selband,.clk{align-self:stretch}
+.v-volt .bit::before,.v-volt .bit::after{content:none}
+.v-volt .bit.sel{background:none;--bc:#fff}
+.selband{grid-row:1/9;margin:-5px 0;border-radius:5px;background:linear-gradient(rgba(255,255,255,.06),rgba(255,255,255,.025));box-shadow:inset 1px 0 0 rgba(255,255,255,.08),inset -1px 0 0 rgba(255,255,255,.08)}
+.clk{grid-row:1/9;position:relative;z-index:2}
+.clk i{position:absolute;top:-8px;bottom:-8px;left:var(--sx,0);width:1.5px;margin-left:-.75px;border-radius:2px;background:linear-gradient(transparent,#fff 10%,#fff 90%,transparent);box-shadow:0 0 12px 2px rgba(74,222,128,.65)}
+.clk i::after{content:'CLK';position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font:600 9px var(--mono);letter-spacing:.12em;color:#4ade80;padding-bottom:3px}
+@keyframes clk{from{left:0}to{left:100%}}
+@keyframes samp{0%{color:#fff;text-shadow:0 0 8px #4ade80}12%,100%{color:var(--bc);text-shadow:0 0 0 transparent}}
+
+/* ---------- 7 · data buses ---------- */
+.v-cpu>.cmem,.v-cpu>.pg{position:relative;z-index:1}
+.chip{z-index:1}
+.cbus{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.cb-st{fill:none;stroke:rgba(255,255,255,.1);stroke-width:1}
+.cb-bus{fill:none;stroke:color-mix(in srgb,var(--acc) 45%,rgba(255,255,255,.1));stroke-width:1.2}
+.cb-lit{fill:none;stroke:var(--acc);stroke-width:1.6;opacity:0;stroke-linejoin:round}
+.cb-glow{fill:none;stroke:var(--acc);stroke-width:8;stroke-linecap:round;stroke-dasharray:16 100;opacity:.35;stroke-linejoin:round}
+.cb-pulse{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:12 100;stroke-linejoin:round}
+.flyer.bf{position:absolute;z-index:6}
+.albits{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.albits i{font:600 10px/16px var(--mono);font-style:normal;text-align:center;border-radius:3px;background:rgba(255,255,255,.035);color:var(--dim)}
+.albits i.on{color:#fff;background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.albits i.chg{animation:bchg 1.3s ease-out}
+.albits i.soft{animation:bsoft .8s ease-out}
+@keyframes bchg{0%,35%{background:#f43f5e;color:#fff;box-shadow:0 0 12px #f43f5e;transform:translateY(-2px)}}
+@keyframes bsoft{0%{background:color-mix(in srgb,var(--acc) 60%,transparent);color:#fff}}
+
+@media (max-width:980px){.right{min-height:0}.board{min-height:300px}}
+@media (max-width:640px){.wmeta,.wkeys,.wsk,.wof,.wname::before{display:none}.win-bar{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:0 10px}.wname{overflow:hidden}.walloc{padding:0 7px;gap:4px}.win{border-radius:16px}.win-status{padding:0 12px}.detail{padding:12px 14px}.win-prog{left:12px;right:12px}}
+@keyframes sweep{0%{--ang:0deg;opacity:0}12%{opacity:1}100%{--ang:360deg;opacity:0}}
+@keyframes drift{to{background-position:168px 120px}}
+@keyframes twinkle{from{opacity:.5}to{opacity:1}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(40,200,64,.55)}70%,100%{box-shadow:0 0 0 7px rgba(40,200,64,0)}}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}}
+.simple .bgp::before{animation:none}
+/* an outgoing view lets go of its containers at once, so only its pieces travel */
+.gv .brow,.gv .mrow,.gv .mgrid,.gv .selband,.gv .cbus{transition:background .22s,border-color .22s,box-shadow .22s,opacity .22s;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.gv .cbus,.gv .selband{opacity:0}
+
+/* ================= v11 ================= */
+/* 2 · anticipation, lock-in overshoot, accent border flash */
+.ntile .nm.wait{animation:breathe 1.1s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.25;transform:scale(.94)}50%{opacity:.6;transform:scale(1.04)}}
+.ntile .nm.lock{animation:lock .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes lock{0%{transform:scale(1)}40%{transform:scale(1.18);text-shadow:0 0 18px var(--cc)}100%{transform:scale(1);text-shadow:0 0 0 transparent}}
+.ntile.flash{animation:bflash .7s ease-out}
+@keyframes bflash{0%{border-color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 0 0 2px var(--cc),0 0 46px -4px var(--cc)}}
+.scan{will-change:transform}
+/* 4 · the total rolls like a slot */
+.sum b{display:inline-block}
+.pvc{will-change:transform}
+/* 6 · the clock lights the column it is passing */
+.v-volt .bit,.v-volt .tick{transition:color .45s,text-shadow .45s}
+.v-volt .bit.hot,.v-volt .tick.hot{color:#fff;text-shadow:0 0 8px #4ade80,0 0 2px #fff;transition:none}
+/* 7 · opcode feedback */
+.cb-arc{fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-dasharray:1 1}
+.cb-head{fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.rg.xf{animation:xf 1s ease-out}
+@keyframes xf{0%,25%{background:rgba(244,63,94,.3);box-shadow:0 0 0 1.5px #f43f5e,0 0 26px -2px #f43f5e}}
+.albits i.chg{animation:bchg2 1.4s cubic-bezier(.22,1,.36,1)}
+@keyframes bchg2{0%{background:#fff;color:#f43f5e;transform:scale(1.35);box-shadow:0 0 16px #f43f5e,0 0 0 2px #f43f5e}30%{background:#f43f5e;color:#fff;transform:scale(1.1);box-shadow:0 0 14px #f43f5e}}
+.phase.ping{animation:ping .5s ease-out}
+@keyframes ping{0%{box-shadow:0 0 0 0 var(--acc)}100%{box-shadow:0 0 0 8px transparent}}
+
+/* ================= bonus: send it across the world ================= */
+html[data-page=trip]{--acc:#22d3ee}
+.win[data-v=trip] .wof{display:none}
+.bgp[data-v=trip]{--bc:#22d3ee}
+.trip{position:absolute;left:0;right:0;bottom:0;z-index:7;overflow:hidden;border-radius:0 0 18px 18px;background:radial-gradient(ellipse 70% 60% at 50% 30%,rgba(34,211,238,.07),transparent 70%),linear-gradient(180deg,#07090e,#05070a)}
+.tr-box{position:relative;line-height:1.35}
+.tr-box>svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+/* the diorama */
+.tr-star{fill:#fff}
+.tr-city rect{fill:rgba(255,255,255,.022);stroke:rgba(255,255,255,.055);stroke-width:1}
+.tr-city .lw{fill:rgba(253,230,138,.5);stroke:none}
+.tr-gnd{fill:#0b0d12}
+.tr-edge{fill:none;stroke:rgba(255,255,255,.14);stroke-width:1.2}
+.tr-sea{fill:url(#trSea)}
+.tr-surf{fill:none;stroke:color-mix(in srgb,var(--acc) 45%,transparent);stroke-width:1.2;stroke-dasharray:14 10;animation:trsurf 6s linear infinite}
+@keyframes trsurf{to{stroke-dashoffset:-48}}
+.tr-dim{fill:none;stroke:color-mix(in srgb,var(--acc) 35%,transparent);stroke-width:1}
+.tr-cab{fill:none;stroke:rgba(255,255,255,.17);stroke-width:2.6;stroke-linecap:round}
+.tr-train{fill:none;stroke:#e6fdff;stroke-width:3.2;stroke-linecap:butt}
+.tr-train-g{fill:none;stroke:var(--acc);stroke-width:11;stroke-linecap:butt;opacity:.5;filter:blur(3px)}
+.tr-dev{fill:#12151c;stroke:rgba(255,255,255,.42);stroke-width:1.4;stroke-linejoin:round}
+.tr-dev,.tr-ln,.tr-wire,.tr-edge,.tr-dim,.tr-city rect,.tr-surf{vector-effect:non-scaling-stroke}
+.tr-ln{fill:none;stroke:rgba(255,255,255,.42);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.tr-scr{fill:#0a1019;transition:fill .5s}
+.tr-scr.on{fill:color-mix(in srgb,var(--acc) 42%,#0a1019)}
+.tr-led{fill:rgba(255,255,255,.25)}
+.tr-led.on{fill:var(--acc)}
+.tr-wire{fill:none;stroke:rgba(255,255,255,.13);stroke-width:1.2;stroke-dasharray:3 3}
+.tr-arc{fill:none;stroke:var(--acc);stroke-width:1.7;stroke-linecap:round;opacity:0}
+.tr-dot{fill:#fff;filter:drop-shadow(0 0 5px var(--acc)) drop-shadow(0 0 2px var(--acc))}
+.tr-lab{font:500 10px var(--mono);font-size:calc(var(--ls,10) * 1px);fill:var(--dim);letter-spacing:.1em;text-anchor:middle}
+.tr-olab{font:500 11px var(--mono);font-size:calc(var(--ls,10) * 1.1px);fill:color-mix(in srgb,var(--acc) 70%,#fff);letter-spacing:.14em;text-anchor:middle;opacity:.75}
+/* HTML layers on top of the diorama, sized in em so they scale with it */
+.tr-pk,.tr-hud,.tr-msg,.tr-end{position:absolute;opacity:0}
+.tr-pk{left:50%;top:4%;width:min(54%,30em);padding:.8em 1em;border-radius:1em;background:rgba(9,13,19,.92);border:1px solid color-mix(in srgb,var(--acc) 38%,transparent);box-shadow:0 1.5em 3em -1.5em color-mix(in srgb,var(--acc) 50%,transparent);font-family:var(--mono);transform-origin:50% 50%}
+.tr-pk-h,.tr-pk-f{display:flex;justify-content:space-between;gap:1em;font-size:.7em;color:var(--dim);letter-spacing:.06em;opacity:0;transition:opacity .4s}
+.tr-pk-h b,.tr-pk-f b{color:var(--fg);font-weight:600}
+.tr-pk-h.on,.tr-pk-f.on{opacity:1}
+.tr-pk-d{display:flex;flex-wrap:wrap;gap:.35em;margin:.55em 0;min-height:1.7em}
+.tr-pk-d i{font-style:normal;font-size:.92em;font-weight:600;padding:.18em .42em;border-radius:.4em;background:color-mix(in srgb,var(--acc) 15%,transparent);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent);color:#fff;opacity:0;transform:translateY(.6em) scale(.8);transition:opacity .25s,transform .35s cubic-bezier(.34,1.56,.64,1)}
+.tr-pk-d i.on{opacity:1;transform:none}
+.tr-pk-d i.more{background:none;border-color:transparent;color:var(--dim)}
+.tr-hud{left:50%;top:7%;transform:translateX(-50%);text-align:center;font-family:var(--mono)}
+.tr-hud .nums{display:flex;gap:1.6em;justify-content:center}
+.tr-hud .nums div{display:flex;align-items:baseline;gap:.3em}
+.tr-hud b{font:700 2.6em/1 var(--mono);color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-shadow:0 0 .6em color-mix(in srgb,var(--acc) 60%,transparent)}
+.tr-hud small{font-size:.9em;color:var(--acc)}
+.tr-hud p{margin-top:.7em;font-size:.72em;color:var(--dim);letter-spacing:.04em}
+.tr-hud .slow{display:inline-block;margin-top:.6em;padding:.25em .7em;border-radius:99em;border:1px solid var(--line2);font-size:.68em;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.tr-hud .key{display:inline-flex;gap:1.2em;margin-top:.6em;font-size:.68em;color:var(--mut)}
+.tr-hud .key i{display:inline-block;width:1.6em;height:.35em;border-radius:.2em;vertical-align:middle;margin-right:.45em;background:#e6fdff;box-shadow:0 0 .5em var(--acc)}
+.tr-hud .key i.z{background:rgba(255,255,255,.1);box-shadow:none}
+.tr-msg{top:0;max-width:42%;padding:.65em .9em .55em;border-radius:1em 1em .25em 1em;background:color-mix(in srgb,var(--acc) 20%,#0c1118);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);transform-origin:100% 100%}
+.tr-msg p{font:600 1.15em/1.3 var(--txt);color:#fff;min-height:1.3em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tr-msg small{display:block;white-space:nowrap;margin-top:.3em;font:500 .68em var(--mono);color:var(--acc);letter-spacing:.06em;opacity:0;transition:opacity .4s}
+.tr-msg small.on{opacity:1}
+.tr-end{left:50%;top:5%;width:min(56%,32em);transform:translateX(-50%);text-align:center}
+.tr-end h3{font:800 2.2em/1.05 var(--disp);color:#fff;letter-spacing:-.035em;text-wrap:balance}
+.tr-end p{margin-top:.5em;font-size:.95em;color:var(--mut)}
+.tr-end .cbtns{justify-content:center;margin-top:1em}
+.tr-end .btn{font-size:max(12px,.85em)}
+.tr-box.sm .tr-end{top:auto;bottom:3%;width:92%;padding:.9em;border-radius:1em;background:rgba(5,7,10,.86);border:1px solid var(--line)}
+.tr-box.sm .tr-msg{max-width:60%}
+/* the left column: the four legs of the trip */
+.tr-beats{margin:20px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;counter-reset:tb}
+.tr-beats li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 12px;padding:9px 12px;border-radius:14px;border:1px solid transparent;color:var(--dim);transition:background .4s,border-color .4s,color .4s}
+.tr-beats li::before{counter-increment:tb;content:counter(tb);grid-row:span 2;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--line2);font:600 11px var(--mono);color:var(--dim);transition:all .4s}
+.tr-beats b{color:var(--mut);font-weight:600;font-size:15px}
+.tr-beats span{font-size:14px;line-height:1.5}
+.tr-beats li.on{background:color-mix(in srgb,var(--acc) 8%,transparent);border-color:color-mix(in srgb,var(--acc) 26%,transparent);color:var(--mut)}
+.tr-beats li.on b{color:var(--fg)}
+.tr-beats li.on::before{border-color:var(--acc);color:#fff;box-shadow:0 0 12px -2px var(--acc)}
+.tr-beats li.done::before{content:'✓';color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.tr-fact{margin-top:14px;font-size:13px;color:var(--dim);line-height:1.55}
+.simple .tr-train-g,.simple .tr-surf{animation:none;filter:none}
+.simple .tr-dot{filter:none}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="dots"></i></div>
+<div id="loader" aria-hidden="true">
+  <div class="ld-logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p class="ld-name">Words to Bits</p>
+  <p class="ld-sub">loading</p>
+</div>
+<div class="about" id="about" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" hidden>
+  <div class="about-card">
+    <button type="button" class="about-x" id="aboutClose" aria-label="Close">×</button>
+    <p class="about-k">About this project</p>
+    <h2 id="aboutTitle">Words to Bits</h2>
+    <p>This website shows how a computer changes your words into 1s and 0s. You type a phrase, and it follows the phrase through seven steps: characters, Unicode numbers, UTF-8 bytes, binary, memory, electricity and the CPU.</p>
+    <p>It was made for students aged 14 to 16, as an MYP Design project.</p>
+    <p class="about-s"><b>Facts from:</b> The Unicode Standard · RFC 3629 (UTF-8) · Intel 64 and IA-32 Software Developer’s Manual</p>
+    <p class="about-s"><b>Made with:</b> HTML, CSS and JavaScript, with help from an AI assistant (Claude). Fonts from Google Fonts.</p>
+    <p class="about-s"><button type="button" class="about-link" id="tipsAgain">Show the welcome tips again</button></p>
+  </div>
+</div>
+<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wcTitle" aria-describedby="wcLead" hidden>
+  <div class="wc-card">
+    <button type="button" class="about-x" id="wcClose" aria-label="Close">×</button>
+    <p class="wc-k">First time here?</p>
+    <h2 id="wcTitle">Your words are about to go on a trip.</h2>
+    <p class="wc-lead" id="wcLead">Type something and follow it through 7 steps inside a computer, from letters on a screen to 1s and 0s running through the CPU.</p>
+    <ol class="wc-route" aria-label="The 7 steps"><li style="--i:0"><b>1</b><span>Characters</span></li><li style="--i:1"><b>2</b><span>Numbers</span></li><li style="--i:2"><b>3</b><span>Bytes</span></li><li style="--i:3"><b>4</b><span>Binary</span></li><li style="--i:4"><b>5</b><span>Memory</span></li><li style="--i:5"><b>6</b><span>Wires</span></li><li style="--i:6"><b>7</b><span>CPU</span></li></ol>
+    <ul class="wc-tips">
+      <li><kbd>Enter ↵</kbd><span><b>Type anything:</b> a name, a number or even an emoji. Then press Enter.</span></li>
+      <li><kbd><span class="ar">←</span> <span class="ar">→</span></kbd><span><b>Move between steps</b> with the arrow keys or the Back and Next buttons.</span></li>
+      <li><kbd>0 ⇄ 1</kbd><span><b>Click a bit</b> in step 4 to flip it, and watch the letter change.</span></li>
+      <li><kbd>Effects</kbd><span><b>Too much movement?</b> Switch Effects to Simple at the top right.</span></li>
+    </ul>
+    <div class="wc-act"><button type="button" class="wc-btn sec" id="wcTry">Try it with “Hi”</button><button type="button" class="wc-btn pri" id="wcGo">Start exploring</button></div>
+  </div>
+</div>
+<div class="app is-intro" id="app">
+  <header class="top">
+    <button type="button" class="brand" id="home" aria-label="Words to Bits, back to start">
+      <span class="logo" aria-hidden="true"><i class="on"></i><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span>
+      <span class="bn">Words to Bits</span>
+    </button>
+    <nav class="progress" id="progress" aria-label="Steps"></nav>
+    <div class="top-r">
+      <button type="button" class="hbtn" id="fxToggle" aria-pressed="false">Effects: Full</button>
+      <button type="button" class="hbtn" id="aboutBtn">About</button>
+      <div class="pill"><span class="t" id="pillText"></span><button type="button" id="change">Change</button></div>
+    </div>
+  </header>
+  <main class="stage" id="stage">
+    <section class="intro" id="intro">
+      <svg class="hbus" id="hbus" aria-hidden="true"></svg>
+      <div class="intro-in" id="introIn">
+        <p class="hello" id="hello"></p>
+        <h1 class="ih" aria-label="Type anything. Watch it become 1s and 0s."><span class="w"><span>Type</span></span> <span class="w"><span>anything.</span></span><br><span class="w"><span>Watch</span></span> <span class="w"><span>it</span></span> <span class="w"><span>become</span></span> <span class="w grad"><span>1s&nbsp;and&nbsp;0s.</span></span></h1>
+        <p class="isub">Follow your words through 7 steps, from the keyboard all the way into the CPU.</p>
+        <form id="askForm" class="field" autocomplete="off">
+          <label for="phrase" class="sr">Your word or phrase</label>
+          <input id="phrase" maxlength="400" placeholder="Type a word or phrase" spellcheck="false" enterkeyhint="go">
+          <button type="submit" class="go">Start <kbd>↵</kbd></button>
+        </form>
+        <p class="err" id="err" hidden>Type at least one character first.</p>
+        <div class="live" id="live"></div>
+        <div class="bitline" id="bitline" aria-hidden="true"></div>
+        <p class="note" id="bigNote" hidden></p>
+        <div class="ex" id="ex"><span>Or try:</span><button type="button" data-ex="Hello">Hello</button><button type="button" data-ex="2026">2026</button><button type="button" data-ex="I ❤️ pizza">I ❤️ pizza</button><button type="button" data-ex="café">café</button><button type="button" data-ex="😀👍">😀👍</button></div>
+      </div>
+    </section>
+    <section class="story" id="story" hidden>
+      <div class="cap" id="cap" aria-live="polite"></div>
+      <div class="right">
+        <div class="win" id="win">
+          <i class="win-prog" aria-hidden="true"></i>
+          <div class="win-bar">
+            <span class="wstep"><i class="wled" aria-hidden="true"></i><span class="wsk" id="winStepK">Step</span><span class="wbadge" id="winNum"></span><span class="wof">/ 07</span></span>
+            <span class="wname"><span class="wt" id="winTitle"></span></span>
+            <span class="walloc" id="winAlloc" title="Memory this phrase uses"><b id="allocB">0</b> bytes <i>//</i> <b id="allocb">0</b> bits</span>
+          </div>
+          <div class="win-body"><div class="board-bg" id="boardBg" aria-hidden="true"></div><div class="board" id="board"></div></div>
+          <div class="detail" id="detail"></div>
+          <div class="win-status"><span class="l"><span class="wlive"><i></i>Live</span><span id="winSel"></span></span><span class="r"><span class="wmeta" id="winMeta"></span><span class="wkeys"><kbd>←</kbd> <kbd>→</kbd></span></span></div>
+          <svg class="wfx" id="wfx" aria-hidden="true"></svg>
+          <button type="button" class="wskip" id="skip">Skip intro <kbd>↵</kbd></button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="bottom"><div class="dock">
+    <button type="button" class="nav" id="back"><span class="arr">←</span> Back</button>
+    <div class="where"><span id="where"></span><span class="keys"> &nbsp;·&nbsp; <kbd>←</kbd> <kbd>→</kbd></span></div>
+    <button type="button" class="nav primary" id="next">Next <span class="arr">→</span></button>
+  </div></footer>
+</div>
+<div id="ghosts" aria-hidden="true"></div>
+
+<script>
+(() => {
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const MAXCP = 24, BASE = 0x1000;
+const hex2 = v => v.toString(16).toUpperCase().padStart(2, '0');
+const bin8 = v => v.toString(2).padStart(8, '0');
+const uplus = cp => 'U+' + cp.toString(16).toUpperCase().padStart(4, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString('en-US');
+const asciiChr = v => (v >= 33 && v < 127) ? String.fromCharCode(v) : v === 32 ? '␣' : '';
+const S = {text: '', full: '', model: null, an: null, sel: 0, selByte: 0, scene: 0, flip: {}, simple: false, moreOpen: false};
+
+/* ---------------- model ---------------- */
+function utf8(cp){
+  if (cp < 0x80) return {bytes:[cp], tmpl:['0xxxxxxx'], payload:7};
+  if (cp < 0x800) return {bytes:[0xC0|(cp>>6), 0x80|(cp&63)], tmpl:['110xxxxx','10xxxxxx'], payload:11};
+  if (cp < 0x10000) return {bytes:[0xE0|(cp>>12), 0x80|((cp>>6)&63), 0x80|(cp&63)], tmpl:['1110xxxx','10xxxxxx','10xxxxxx'], payload:16};
+  return {bytes:[0xF0|(cp>>18), 0x80|((cp>>12)&63), 0x80|((cp>>6)&63), 0x80|(cp&63)], tmpl:['11110xxx','10xxxxxx','10xxxxxx','10xxxxxx'], payload:21};
+}
+function build(text){
+  const chars = [], bytes = [];
+  Array.from(text).slice(0, MAXCP).forEach((ch, i) => {
+    const cp = ch.codePointAt(0), u = utf8(cp);
+    chars.push({ch, cp, ...u, i, color: i % 6, start: bytes.length});
+    u.bytes.forEach((v, k) => bytes.push({v, ci: i, k}));
+  });
+  return {chars, bytes};
+}
+function glyph(c){
+  if (c.cp === 32) return '␣';
+  if (c.cp < 32 || c.cp === 127 || c.cp === 0x200D || (c.cp >= 0xFE00 && c.cp <= 0xFE0F)) return '·';
+  return c.ch;
+}
+function kind(ch, cp){
+  if (cp === 32) return 'a space';
+  if (/[A-Z]/.test(ch)) return 'a capital letter';
+  if (/[a-z]/.test(ch)) return 'a small letter';
+  if (/[0-9]/.test(ch)) return 'a digit';
+  if (cp < 32 || cp === 127) return 'an invisible control code';
+  if (cp < 128) return 'a punctuation mark or symbol';
+  if (cp === 0x200D) return 'an invisible joiner that glues emoji together';
+  if (cp >= 0xFE00 && cp <= 0xFE0F) return 'an invisible style selector';
+  try {
+    if (/\p{Extended_Pictographic}/u.test(ch)) return 'an emoji';
+    if (/\p{M}/u.test(ch)) return 'a combining mark';
+    if (/\p{Script=Cyrillic}/u.test(ch)) return 'a Cyrillic letter';
+    if (/\p{Script=Greek}/u.test(ch)) return 'a Greek letter';
+    if (/\p{Script=Han}/u.test(ch)) return 'a Chinese character';
+    if (/\p{Script=Arabic}/u.test(ch)) return 'an Arabic letter';
+    if (/\p{Script=Hebrew}/u.test(ch)) return 'a Hebrew letter';
+    if (/\p{Script=Latin}/u.test(ch)) return 'an accented Latin letter';
+    if (/\p{L}/u.test(ch)) return 'a letter';
+  } catch (e) {}
+  return 'a symbol';
+}
+function byteMeaning(v){
+  if (v < 32 || v === 127) return 'An invisible control code';
+  if (v < 128) return `The character “${String.fromCharCode(v)}”`;
+  if (v < 0xC0) return 'A continuation byte: the middle or end of a longer character';
+  if (v < 0xE0) return 'A lead byte: the start of a 2-byte character';
+  if (v < 0xF0) return 'A lead byte: the start of a 3-byte character';
+  if (v < 0xF8) return 'A lead byte: the start of a 4-byte character';
+  return 'Not allowed anywhere in UTF-8';
+}
+/* ---------------- what kind of input is it? ---------------- */
+function cat(c){
+  const ch = c.ch, cp = c.cp;
+  if (cp === 32) return 'space';
+  if (/[0-9]/.test(ch)) return 'digit';
+  if (/[A-Za-z]/.test(ch)) return 'latin';
+  try {
+    if (/\p{Extended_Pictographic}/u.test(ch) || cp === 0x200D || (cp >= 0xFE00 && cp <= 0xFE0F) || (cp >= 0x1F3FB && cp <= 0x1F3FF) || (cp >= 0x1F1E6 && cp <= 0x1F1FF)) return 'emoji';
+    if (/\p{Script=Latin}/u.test(ch)) return 'latin';
+    if (/\p{L}/u.test(ch) || /\p{M}/u.test(ch)) return 'world';
+  } catch (e) {}
+  return 'symbol';
+}
+function scriptName(ch){
+  const T = [['Cyrillic','Cyrillic'],['Greek','Greek'],['Arabic','Arabic'],['Hebrew','Hebrew'],['Han','Chinese'],['Hiragana','Japanese'],['Katakana','Japanese'],['Hangul','Korean'],['Devanagari','Hindi'],['Thai','Thai'],['Georgian','Georgian'],['Armenian','Armenian']];
+  try { for (const [s, n] of T) if (new RegExp(`\\p{Script=${s}}`, 'u').test(ch)) return n; } catch (e) {}
+  return 'non-English';
+}
+const SCRIPT_RANGE = {Cyrillic:[1024,1279], Greek:[880,1023], Arabic:[1536,1791], Hebrew:[1424,1535], Chinese:[19968,40959], Japanese:[12352,12543], Korean:[44032,55203], Hindi:[2304,2431], Thai:[3584,3711], Georgian:[4256,4351], Armenian:[1328,1423]};
+function analyze(m){
+  const cats = m.chars.map(cat), cnt = {space:0, digit:0, latin:0, world:0, emoji:0, symbol:0};
+  cats.forEach(c => cnt[c]++);
+  const ns = Math.max(1, m.chars.length - cnt.space);
+  let mode;
+  if (cnt.emoji && cnt.emoji >= ns * .3) mode = 'emoji';
+  else if (cnt.digit && cnt.digit >= ns * .5 && !cnt.latin && !cnt.world) mode = 'numbers';
+  else if (cnt.world >= ns * .5 && cnt.world) mode = 'world';
+  else if (cnt.latin >= ns * .6 && cnt.latin) mode = 'letters';
+  else if (cnt.symbol >= ns * .5 && cnt.symbol) mode = 'symbols';
+  else mode = 'mixed';
+  const sc = {};
+  m.chars.forEach((c, i) => { if (cats[i] === 'world'){ const s = scriptName(c.ch); sc[s] = (sc[s] || 0) + 1; } });
+  const script = Object.keys(sc).sort((a, b) => sc[b] - sc[a])[0] || 'non-English';
+  const pureDigits = cnt.digit > 0 && cnt.digit === m.chars.length;
+  const cjk = ['Chinese', 'Japanese', 'Korean'].includes(script);
+  return {mode, cats, cnt, script, pureDigits, sw: `${script} ${cjk ? 'characters' : 'letters'}`, sw1: `${script} ${cjk ? 'character' : 'letter'}`};
+}
+const MODE_NAME = an => ({letters:'Letters', numbers:'Numbers', emoji:'Emoji', world:`${an.sw}`, symbols:'Symbols', mixed:'A bit of everything'})[an.mode];
+
+/* ---------------- explanations written for this phrase ---------------- */
+const q = s => `“${esc(s)}”`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+function insight(key){
+  const m = S.model, an = S.an, c = an.cnt, n = m.chars.length, B = m.bytes.length;
+  const first = k => m.chars.find((ch, i) => an.cats[i] === k);
+  const L = first('latin'), D = first('digit'), W = first('world'), Y = first('symbol');
+  const E = m.chars.find((ch, i) => an.cats[i] === 'emoji' && ch.cp > 0x2000 && ch.cp !== 0x200D && !(ch.cp >= 0xFE00 && ch.cp <= 0xFE0F)) || first('emoji');
+  const bytesOf = k => m.chars.reduce((s, ch, i) => s + (an.cats[i] === k ? ch.bytes.length : 0), 0);
+  const mix = () => [['latin','letter'],['digit','digit'],['world',`${an.sw1}`],['emoji','emoji character'],['symbol','symbol'],['space','space']].filter(([k]) => c[k]).map(([k, w]) => plural(c[k], w)).join(', ');
+  const digits = m.chars.map(ch => ch.ch).join('');
+  const mode = an.mode;
+  switch (key){
+  case 'chars':
+    if (mode === 'numbers') return an.pureDigits
+      ? `You typed a number, but the computer doesn’t see the number ${esc(digits)} yet. It sees ${plural(n, 'separate character')}: ${m.chars.slice(0, 8).map(ch => q(ch.ch)).join(', ')}${n > 8 ? '…' : ''}. Turning text into a real number is a separate job for a program.`
+      : `Digits and math signs! No math happens here. To the computer, “+” and “=” are just characters, exactly like letters.`;
+    if (mode === 'emoji'){
+      let g = null;
+      try { g = [...new Intl.Segmenter(undefined, {granularity:'grapheme'}).segment(S.text)].map(x => x.segment).find(s => Array.from(s).length > 1 && cat({ch: Array.from(s)[0], cp: Array.from(s)[0].codePointAt(0)}) === 'emoji'); } catch (e) {}
+      return g ? `Emoji look like one picture, but some are built from pieces. ${q(g)} is really ${Array.from(g).length} characters glued together, and each piece gets its own tile.`
+               : `Each emoji counts as one character, just like a letter. The surprise comes in step 3, when you see how much space one takes.`;
+    }
+    if (mode === 'world') return `${an.sw}! Your keyboard layout tells the computer which ${an.sw1} each key means. They’re no harder for a computer than English letters, they just get bigger numbers.`;
+    if (mode === 'symbols') return `Lots of symbols! Even ${q(Y.ch)} is a full character with its own place in the table, just like any letter.`;
+    if (mode === 'letters') return `${plural(c.latin, 'letter')}${c.space ? `, ${plural(c.space, 'space')}` : ''}${c.symbol ? ` and ${plural(c.symbol, 'punctuation mark')}` : ''}. To the computer, a space is as real as a letter: it’s a character with its own number.`;
+    return `Your phrase mixes ${mix()}. The computer handles all of them the same way: one character at a time.`;
+  case 'numbers':
+    if (mode === 'numbers' && D) return `Digits 0 to 9 sit at numbers 48 to 57. So the digit ${q(D.ch)} is stored as ${D.cp}, not ${D.ch}! Subtract 48 and you get its value back: ${D.cp} − 48 = ${D.ch}.`;
+    if (mode === 'emoji' && E) return `Emoji live far up the table. ${q(E.ch)} is number ${fmt(E.cp)}, while “A” is only 65. Unicode had to grow far beyond the old limits to fit them all.`;
+    if (mode === 'world' && W){ const r = SCRIPT_RANGE[an.script]; return `${q(W.ch)} is number ${fmt(W.cp)}.${r ? ` ${an.sw} live together in their own block of the table, from ${fmt(r[0])} to ${fmt(r[1])}.` : ''}`; }
+    if (mode === 'symbols'){ const ys = m.chars.filter((ch, i) => an.cats[i] === 'symbol').filter((ch, i, a) => a.findIndex(x => x.cp === ch.cp) === i).slice(0, 4); return `Symbols have numbers too: ${ys.map(ch => `${q(ch.ch)} is ${fmt(ch.cp)}`).join(', ')}.`; }
+    if (mode === 'letters' && L && L.cp < 128){ const other = L.cp < 97 ? L.cp + 32 : L.cp - 32; return `Capital and small letters are exactly 32 apart. ${q(L.ch)} is ${L.cp} and ${q(String.fromCharCode(other))} is ${other}.`; }
+    if (mode === 'letters') return 'Capital and small letters are exactly 32 apart: “A” is 65 and “a” is 97.';
+    { const ns = m.chars.filter(ch => ch.cp !== 32), lo = ns.reduce((a, b) => b.cp < a.cp ? b : a, ns[0] || m.chars[0]), hi = ns.reduce((a, b) => b.cp > a.cp ? b : a, ns[0] || m.chars[0]);
+      return `Your smallest number is ${fmt(lo.cp)} (${q(glyph(lo))}) and your biggest is ${fmt(hi.cp)} (${q(glyph(hi))}). The bigger the number, the more bytes it will need next.`; }
+  case 'bytes':
+    if (mode === 'numbers'){
+      if (an.pureDigits){ let nb = 1; try { nb = Math.max(1, Math.ceil(BigInt(digits).toString(2).length / 8)); } catch (e) {}
+        return `As text, ${q(digits)} takes ${plural(B, 'byte')}, one per digit. Stored as a real number, the computer would need only ${plural(nb, 'byte')}.`; }
+      return 'Digits and math signs are all basic ASCII, so each one takes just 1 byte.';
+    }
+    if (mode === 'emoji' && E) return `${q(E.ch)} alone takes ${E.bytes.length} bytes, that’s ${E.bytes.length * 8} bits, as much as ${E.bytes.length} English letters for one tiny picture. All your emoji together use ${bytesOf('emoji')} of your ${B} bytes.`;
+    if (mode === 'world' && W) return `${an.sw} take ${W.bytes.length} bytes each in UTF-8. That’s why your ${plural(n, 'character')} became ${plural(B, 'byte')}.`;
+    if (mode === 'symbols'){ const fancy = m.chars.find((ch, i) => an.cats[i] === 'symbol' && ch.cp > 127);
+      return fancy ? `${q(fancy.ch)} is a fancier symbol, so it needs ${fancy.bytes.length} bytes. Simple ones like “!” need just 1.` : 'All your symbols are basic ASCII, so each one takes just 1 byte.'; }
+    if (mode === 'letters'){ const acc = m.chars.find(ch => ch.cp > 127);
+      return acc ? `Plain English letters take 1 byte, but ${q(acc.ch)} needs ${acc.bytes.length}.` : `Every basic English letter fits in one byte, so ${plural(n, 'character')} became exactly ${plural(B, 'byte')}.`; }
+    return `Where your ${B} bytes went: ${[['latin','letters'],['digit','digits'],['world',`${an.sw}`],['emoji','emoji'],['symbol','symbols'],['space','spaces']].filter(([k]) => c[k]).map(([k, w]) => `${w} ${bytesOf(k)}`).join(', ')}.`;
+  case 'binary':
+    if (mode === 'numbers' && D){ const low = bin8(D.cp).slice(4); return `Every digit starts with 0011. The last four bits are the digit’s real value: ${q(D.ch)} is 0011 ${low}, and ${low} is ${D.ch} in binary.`; }
+    if (mode === 'emoji' && E){ const p = E.tmpl[0].replace(/x/g, ''); return `An emoji’s first byte starts with ${p}, which means “${E.bytes.length} bytes are coming”. The others start with 10, which means “I’m a continuation”.`; }
+    if (mode === 'world' && W){ const p = W.tmpl[0].replace(/x/g, ''); return `The first byte of a ${an.sw1} starts with ${p}, meaning “${W.bytes.length} bytes are coming”. The rest start with 10.`; }
+    if (mode === 'symbols' && Y) return `${q(Y.ch)} is ${Y.bytes.map(bin8).join(' ')}: just the number ${fmt(Y.cp)} written with powers of 2.`;
+    if (mode === 'letters' && L && L.cp < 128){ const up = L.cp & ~32, lo = L.cp | 32; return `A capital and a small letter differ by one bit, the one worth 32. ${q(String.fromCharCode(up))} is ${bin8(up)} and ${q(String.fromCharCode(lo))} is ${bin8(lo)}. Flip the 32 switch to change a letter’s case.`; }
+    return 'Bytes that start with 0 are complete characters on their own. Bytes that start with 1 are pieces of a longer character.';
+  case 'memory': {
+    const base = `Your ${plural(B, 'byte')} fill the addresses from 0x1000 to 0x${(BASE + B - 1).toString(16).toUpperCase()}.`;
+    if (mode === 'numbers' && an.pureDigits) return base + ' A real number variable would usually take a fixed 4 or 8 bytes, however many digits it has.';
+    if (mode === 'emoji') return base + ` Your emoji alone take up ${bytesOf('emoji')} of those addresses.`;
+    if (mode === 'world' && W) return base + ` Each ${an.sw1} takes ${W.bytes.length} addresses, side by side.`;
+    if (mode === 'letters' && B === n) return base + ' One letter, one address.';
+    return base;
+  }
+  case 'voltage': {
+    const bits = m.bytes.map(b => bin8(b.v)).join(''), ones = [...bits].filter(b => b === '1').length;
+    let tr = 0; for (let i = 1; i < bits.length; i++) if (bits[i] !== bits[i - 1]) tr++;
+    const base = `${fmt(bits.length)} bits: ${fmt(ones)} ones and ${fmt(bits.length - ones)} zeros. On the wire, the voltage jumps up or down ${fmt(tr)} times.`;
+    if (mode === 'numbers') return base + ' Look for the repeating 0011 at the start of every digit.';
+    if (mode === 'emoji') return base + ' A single emoji is 32 bits on its own.';
+    return base;
+  }
+  case 'cpu': {
+    const low = m.bytes.filter(b => b.v >= 97 && b.v <= 122).length;
+    if (low){
+      const extra = mode === 'world' ? ` Your ${an.sw} have bytes above 127, so the program skips them.` : mode === 'emoji' ? ' Your emoji bytes are all above 127, so the program skips them.' : '';
+      return `Prediction: ${plural(low, 'small letter')} will turn into capitals.${extra} Press Run and check.`;
+    }
+    if (mode === 'numbers') return 'Prediction: nothing will change! Digits are 48 to 57, below “a”, so the program skips every one. Run it and see.';
+    if (mode === 'emoji') return 'Prediction: nothing will change. The program only knows a to z, and every emoji byte is above 127.';
+    if (mode === 'world') return `Prediction: nothing will change. This simple program only knows English a to z, and ${an.script} bytes are all above 127. Real programs use much bigger tables.`;
+    return 'Prediction: nothing will change, because your phrase has no small letters a to z.';
+  }
+  }
+  return '';
+}
+function stepTitle(i){
+  const an = S.an, s = STEPS[i];
+  if (!an || s.key !== 'chars') return s.title;
+  return {numbers: an.pureDigits ? 'Your number is split into digits' : 'Your math is split into characters', emoji:'Your emoji are split into characters', world:`Your ${an.script} text is split into characters`, symbols:'Your symbols are split into characters'}[an.mode] || s.title;
+}
+function bootCaption(){
+  const an = S.an;
+  return ({letters:'Reading your words', numbers: an.pureDigits ? 'Reading your number' : 'Reading your math', emoji:'Reading your emoji', world:`Reading your ${an.script} text`, symbols:'Reading your symbols', mixed:'Reading your phrase'})[an.mode];
+}
+
+
+const STEPS = [
+  {key:'chars', short:'Characters', title:'Your phrase is split into characters',
+   text:['When you press a key, the keyboard sends a key number to the computer. The operating system checks your keyboard layout and decides which character you meant.',
+         'Your phrase is now stored as a list of characters, one after another. Each one gets its own color here, so you can follow it through every step. Click a character to follow it.'],
+   fact:'The keyboard never sends letters. The same key gives “Q” or “Й” depending only on which layout is switched on.'},
+  {key:'numbers', short:'Numbers', title:'Every character gets a number',
+   text:['A computer can only store numbers, so each character is looked up in Unicode, a huge table shared by every modern phone and computer. The number a character gets there is called its code point.',
+         'The first 128 entries match ASCII, a table from 1963, which is why “A” has been 65 for over 60 years.'],
+   fact:'Unicode lists more than 154,000 characters from scripts all over the world, including more than 3,700 emoji.'},
+  {key:'bytes', short:'Bytes', title:'Numbers are packed into bytes',
+   text:['Memory is made of bytes, and one byte holds a number from 0 to 255. Code points go above a million, so they don’t always fit in one.',
+         'UTF-8, the encoding used by about 98% of websites, spreads a number across 1 to 4 bytes. The first bits of each byte are markers that say how many bytes belong together. The bits of the number fill the empty slots.'],
+   fact:'Ken Thompson and Rob Pike designed UTF-8 in 1992. The story goes that they sketched it on a placemat in a New Jersey diner.'},
+  {key:'binary', short:'Binary', title:'Every byte is eight bits',
+   text:['A bit is a single 0 or 1. Binary works like the decimal numbers you know, except each position is worth twice the one to its right instead of ten times: 128, 64, 32, 16, 8, 4, 2, 1.',
+         'Add up the positions that hold a 1 and you get the number back. Click any bit to flip it and build your own byte.'],
+   fact:'“Bit” is short for binary digit. Claude Shannon made the word famous in 1948 and credited his colleague John Tukey for it.'},
+  {key:'memory', short:'Memory', title:'The bytes are stored in memory',
+   text:['The bytes are written side by side into RAM. Every byte has an address, a number that says where it lives, like a house number on a street.',
+         'When a program needs your text, it asks for the bytes starting at the first address. The addresses here are made up for the demo, but real ones work the same way.'],
+   fact:'A laptop with 16 GB of RAM has about 17 billion of these byte-sized slots, each with its own address.'},
+  {key:'voltage', short:'Electricity', title:'Bits are really electricity',
+   text:['Inside the chip there are no written 1s and 0s. A 1 is a wire at a higher voltage, around 1 volt in a modern processor. A 0 is a wire at about 0 volts.',
+         'Billions of transistors, tiny electric switches, turn on and off depending on those voltages. Inside the CPU, a byte moves on 8 wires side by side, all at once.'],
+   fact:'A 4 GHz processor ticks 4 billion times per second. Between two ticks, light travels only about 7.5 centimetres.'},
+  {key:'cpu', short:'CPU', title:'The CPU runs machine code on your bits',
+   text:['Your phrase is now data the CPU can store, move and compare. To do something with it, the CPU follows a program, and that program is made of bytes too. That is machine code.',
+         'Here is a real 23-byte x86-64 program, for the kind of processor in most laptops, that turns small letters into capitals. Press Step to watch the CPU fetch an instruction, decode what its bits mean, and execute it.'],
+   fact:'Every app on your computer, this browser included, is in the end a long list of bytes like these.'},
+];
+const LAST = STEPS.length + 1;
+
+const PROG = [
+  {off:0,  bytes:[0x8A,0x06], asm:'mov al, [rsi]', label:'loop', op:'load', en:'Copy the byte at address RSI into register AL',
+   dec:'8A means MOV: copy into an 8-bit register. 06 (00 000 110) says: destination AL, source is memory at the address in RSI.'},
+  {off:2,  bytes:[0x3C,0x61], asm:'cmp al, 0x61', op:'cmp', en:'Compare AL with 97, the code for “a”',
+   dec:'3C means CMP: compare AL with the number in the next byte. 61 is 97, the code for “a”.'},
+  {off:4,  bytes:[0x72,0x08], asm:'jb next', op:'jb', en:'If AL is below “a”, skip to next',
+   dec:'72 means JB: jump if below. 08 means jump 8 bytes forward, to offset 0x0E.'},
+  {off:6,  bytes:[0x3C,0x7A], asm:'cmp al, 0x7A', op:'cmp', en:'Compare AL with 122, the code for “z”',
+   dec:'3C means CMP again. 7A is 122, the code for “z”.'},
+  {off:8,  bytes:[0x77,0x04], asm:'ja next', op:'ja', en:'If AL is above “z”, skip to next',
+   dec:'77 means JA: jump if above. 04 means jump 4 bytes forward, to offset 0x0E.'},
+  {off:10, bytes:[0x2C,0x20], asm:'sub al, 0x20', op:'sub', en:'Subtract 32: a small letter becomes a capital',
+   dec:'2C means SUB: subtract the next byte from AL. 20 is 32, the gap between “a” (97) and “A” (65).'},
+  {off:12, bytes:[0x88,0x06], asm:'mov [rsi], al', op:'store', en:'Write AL back into memory at RSI',
+   dec:'88 means MOV from an 8-bit register into memory. 06 (00 000 110) says: source AL, destination is the address in RSI.'},
+  {off:14, bytes:[0x48,0xFF,0xC6], asm:'inc rsi', label:'next', op:'inc', en:'Move RSI on to the next byte',
+   dec:'48 is a prefix meaning “use the 64-bit register”. FF is the increase/decrease family. C6 (11 000 110) picks operation 0, increase, on RSI.'},
+  {off:17, bytes:[0x48,0xFF,0xC9], asm:'dec rcx', op:'dec', en:'Count down: one fewer byte left',
+   dec:'48 is the 64-bit prefix. FF is the increase/decrease family. C9 (11 001 001) picks operation 1, decrease, on RCX.'},
+  {off:20, bytes:[0x75,0xEA], asm:'jnz loop', op:'jnz', en:'If bytes are left, jump back to loop',
+   dec:'75 means JNZ: jump if the last result was not zero. EA is −22 in two’s complement: jump 22 bytes back, to offset 0x00.'},
+  {off:22, bytes:[0xC3], asm:'ret', op:'ret', en:'Done: return to the program that called this one',
+   dec:'C3 means RET: return to the caller. It needs no extra bytes.'},
+];
+const offHex = o => '0x' + hex2(o);
+const s8 = b => (b << 24) >> 24;
+const newCpu = () => ({rip:0, al:0, rsi:BASE, rcx:S.model.bytes.length, zf:0, cf:0, mem:S.model.bytes.map((_, j) => val(j)), done:false, count:0, last:null, changed:-1, regChanged:[]});
+function exec(c){
+  if (c.done) return;
+  const ins = PROG.find(p => p.off === c.rip), at = c.rip, idx = c.rsi - BASE;
+  let next = at + ins.bytes.length, ex = '';
+  c.changed = -1; c.regChanged = [];
+  const ch = v => asciiChr(v) ? `“${asciiChr(v)}”` : 'not a basic letter';
+  switch (ins.op){
+    case 'load': c.al = c.mem[idx]; c.regChanged = ['al']; ex = `AL ← memory at 0x${c.rsi.toString(16).toUpperCase()}, which holds ${c.al} (${ch(c.al)}).`; break;
+    case 'cmp': { const v = ins.bytes[1]; c.cf = c.al < v ? 1 : 0; c.zf = c.al === v ? 1 : 0; c.regChanged = ['cf', 'zf'];
+      ex = `${c.al} is ${c.al < v ? 'below' : c.al > v ? 'above' : 'equal to'} ${v}. The CPU notes this in its flags: CF=${c.cf}, ZF=${c.zf}.`; break; }
+    case 'jb': if (c.cf){ next = at + 2 + s8(ins.bytes[1]); ex = `CF is 1, so jump to ${offHex(next)}. This byte is left alone.`; } else ex = 'CF is 0, so no jump. Carry on with the next instruction.'; break;
+    case 'ja': if (!c.cf && !c.zf){ next = at + 2 + s8(ins.bytes[1]); ex = `Above “z”, so jump to ${offHex(next)}. This byte is left alone.`; } else ex = 'Not above “z”, so it’s a small letter. No jump.'; break;
+    case 'sub': { const b = c.al; c.al = (b - 0x20) & 255; c.zf = c.al === 0 ? 1 : 0; c.cf = b < 0x20 ? 1 : 0; c.regChanged = ['al'];
+      ex = `AL = ${b} − 32 = ${c.al}. ${ch(b)} becomes ${ch(c.al)}. Only one bit changed: ${bin8(b)} → ${bin8(c.al)}.`; break; }
+    case 'store': c.mem[idx] = c.al; c.changed = idx; ex = `Memory at 0x${c.rsi.toString(16).toUpperCase()} now holds ${c.al} (${ch(c.al)}).`; break;
+    case 'inc': c.rsi++; c.zf = 0; c.regChanged = ['rsi']; ex = `RSI = 0x${c.rsi.toString(16).toUpperCase()}, the address of the next byte.`; break;
+    case 'dec': c.rcx--; c.zf = c.rcx === 0 ? 1 : 0; c.regChanged = ['rcx', 'zf']; ex = `RCX = ${c.rcx}. ${c.rcx ? 'Not zero yet, so ZF=0.' : 'That was the last byte, so ZF=1.'}`; break;
+    case 'jnz': if (!c.zf){ next = at + 2 + s8(ins.bytes[1]); ex = `ZF is 0, so bytes remain. Jump back to ${offHex(next)}.`; } else ex = 'ZF is 1: every byte is done. No jump.'; break;
+    case 'ret': c.done = true; next = at; ex = 'Finished. Control goes back to the program that called this code.'; break;
+  }
+  c.rip = next; c.count++; c.last = {ins, at, ex}; c.regChanged.push('rip');
+}
+
+/* ================= animation helpers ================= */
+/* every timer, interval and frame loop belongs to the transition that created it: a newer transition silences it */
+S.txId = 0;
+let cleanups = [];
+const later = (fn, ms) => { const tx = S.txId, t = setTimeout(() => { if (tx === S.txId) fn(); }, RM ? 0 : ms); cleanups.push(() => clearTimeout(t)); return t; };
+const every = (fn, ms) => { const tx = S.txId, t = setInterval(() => { if (tx !== S.txId){ clearInterval(t); return; } fn(); }, ms); cleanups.push(() => clearInterval(t)); return t; };
+const loop = fn => { const tx = S.txId; let id, alive = true; const f = t => { if (!alive || tx !== S.txId) return; if (fn(t) !== false) id = requestAnimationFrame(f); }; id = requestAnimationFrame(f); cleanups.push(() => { alive = false; cancelAnimationFrame(id); }); };
+function runCleanup(){ cleanups.forEach(f => { try { f(); } catch (e) {} }); cleanups = []; $$('.flyer').forEach(n => n.remove()); }
+const EZO = 'cubic-bezier(.22,1,.36,1)', EZIO = 'cubic-bezier(.65,0,.35,1)', BOUNCE = 'cubic-bezier(.34,1.56,.64,1)';
+/* speed factor: 1 = full, shorter in simple mode, 0 = reduced motion */
+const SP = () => RM ? 0 : S.simple ? .55 : 1;
+const A = (el, kf, o = {}) => el.animate(kf, Object.assign({duration: 600, easing: EZO, fill: 'both'}, o, RM ? {duration: 0, delay: 0} : {}));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function countUp(el, to, ms, delay = 0){
+  if (!SP() || ms <= 0){ el.textContent = fmt(to); return; }
+  el.textContent = '0';
+  const t0 = performance.now() + delay;
+  loop(t => { const p = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(to * e)); return p < 1; });
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const pad = n => String(n).padStart(2, '0');
+const PV = [128, 64, 32, 16, 8, 4, 2, 1];
+const M = () => S.model;
+const selC = () => M().chars[S.sel] || M().chars[0];
+const val = j => S.flip[j] ?? M().bytes[j].v;
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const addr = a => '0x' + a.toString(16).toUpperCase();
+const byteChar = v => asciiChr(v);
+const shortText = s => { const a = Array.from(s); return a.length > 16 ? a.slice(0, 16).join('') + '…' : s; };
+const showCp = x => { if (x === 32) return '␣'; try { const ch = String.fromCodePoint(x); return /[\p{C}\p{Z}\p{M}]/u.test(ch) ? '·' : ch; } catch (e) { return '·'; } };
+/* the tour follows at most MAXB bytes, so every step fits on one screen */
+const MAXB = 24;
+function clip(text){ const out = []; let b = 0; for (const ch of Array.from(text)){ const n = utf8(ch.codePointAt(0)).bytes.length; if (out.length >= MAXCP || b + n > MAXB) break; out.push(ch); b += n; } return out.join(''); }
+function setMode(mode){ document.documentElement.dataset.mode = mode; }
+
+/* ================= chrome ================= */
+const app = $('#app'), stageEl = $('#stage'), board = $('#board'), capEl = $('#cap'), detEl = $('#detail'), ghosts = $('#ghosts'), introEl = $('#intro'), storyEl = $('#story');
+const VK = [null, 'chars', 'numbers', 'bytes', 'binary', 'memory', 'voltage', 'cpu', 'summary'];
+$('#progress').innerHTML = STEPS.map((s, i) => `<button type="button" class="seg" data-go="${i + 1}" aria-label="Step ${i + 1}: ${s.short}"><span class="n">${pad(i + 1)}</span><span class="l">${s.short}</span></button>`).join('')
+  + `<button type="button" class="seg" data-go="${LAST}" aria-label="Summary"><span class="n">✓</span><span class="l">Summary</span></button>`;
+function updateChrome(){
+  const n = S.scene;
+  app.classList.toggle('is-intro', n === 0);
+  document.documentElement.dataset.page = n >= 1 && n <= STEPS.length ? STEPS[n - 1].key : n === LAST ? 'summary' : 'intro';
+  $$('.seg').forEach(b => { const g = +b.dataset.go; b.classList.toggle('done', g < n); b.classList.toggle('cur', g === n); b.setAttribute('aria-current', g === n ? 'step' : 'false'); });
+  $('#pillText').textContent = `“${S.text}”`;
+  $('#where').textContent = n >= 1 && n <= STEPS.length ? `${pad(n)} / ${pad(STEPS.length)} · ${STEPS[n - 1].short}` : n === LAST ? 'Summary' : '';
+  $('#next').innerHTML = n === STEPS.length ? 'Send it <span class="arr">↗</span>' : n === LAST ? 'Try another phrase <span class="arr">↺</span>' : 'Next <span class="arr">→</span>';
+}
+
+/* ================= the morph engine =================
+   Every piece of the phrase on the stage has a key: c3 is character 3, b5 is byte 5, t5-2 is bit 2 of byte 5.
+   When the step changes, pieces with the same key glide to their new place. A new piece that belongs to an old one
+   (a byte of a character, a bit of a byte) bursts out of it, and old pieces fly back into their parent. */
+let PMAP = {};
+function buildPmap(){
+  PMAP = {};
+  M().bytes.forEach((b, j) => { PMAP['b' + j] = 'c' + b.ci; for (let k = 0; k < 8; k++) PMAP[`t${j}-${k}`] = 'b' + j; });
+}
+const parentIn = (k, map) => { let a = PMAP[k]; while (a){ if (map.has(a)) return a; a = PMAP[a]; } return null; };
+const isUnder = (a, k) => { let x = PMAP[k]; while (x){ if (x === a) return true; x = PMAP[x]; } return false; };
+const union = rs => { const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top)), r = Math.max(...rs.map(r => r.right)), b = Math.max(...rs.map(r => r.bottom)); return {left: l, top: t, width: r - l, height: b - t, right: r, bottom: b}; };
+const pinTo = (el, r) => Object.assign(el.style, {position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0'});
+function ghostOut(el, dur, kf){
+  if (!el || !dur) return null;
+  const r = el.getBoundingClientRect(); if (!r.width) return null;
+  const g = el.cloneNode(true);
+  [g, ...$$('[id]', g)].forEach(x => x.removeAttribute('id'));
+  pinTo(g, r); ghosts.appendChild(g);
+  g.animate(kf || [{opacity: 1}, {opacity: 0}], {duration: dur, easing: EZIO, fill: 'forwards'}).finished.then(() => g.remove(), () => g.remove());
+  return g;
+}
+
+const radOf = el => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+/* scale a box about its own centre while transform-origin stays at the top-left corner */
+const aboutC = (w, h, s) => `translate(${(w * (1 - s) / 2).toFixed(2)}px,${(h * (1 - s) / 2).toFixed(2)}px) scale(${s})`;
+function morph(key, o = {}){
+  const V = VIEWS[key], D = o.instant ? 0 : Math.round((o.dur || 760) * SP()), tx = S.txId;
+  const old = new Map(), oldRad = new Map(), oldView = board.firstElementChild;
+  $$('.gv', ghosts).forEach(x => { x.getAnimations({subtree: true}).forEach(a => a.cancel()); x.remove(); });
+  if (oldView){
+    oldView.getAnimations().forEach(a => a.cancel());
+    /* measure where every piece is right now, even mid-flight, and how round it is, then freeze it there */
+    $$('[data-k]', oldView).forEach(el => { old.set(el.dataset.k, el.getBoundingClientRect()); if (D) oldRad.set(el.dataset.k, radOf(el)); });
+    oldView.getAnimations({subtree: true}).forEach(a => { if (!a.effect || a.effect.pseudoElement) return; try { a.commitStyles(); } catch (e) {} a.cancel(); });
+  }
+  let gv = null;
+  if (oldView && D){ pinTo(oldView, oldView.getBoundingClientRect()); oldView.classList.add('gv'); ghosts.appendChild(oldView); gv = oldView; }
+  else if (oldView) oldView.remove();
+  if (o.before) o.before();
+
+  board.dataset.v = key;
+  board.innerHTML = V.html();
+  const view = board.firstElementChild;
+  if (V.u) view.style.setProperty('--u', V.u().toFixed(3));
+  if (V.fit){ const cw = board.clientWidth - 40; if (view.scrollWidth > cw) view.style.setProperty('--u', (parseFloat(view.style.getPropertyValue('--u') || 1) * cw / view.scrollWidth).toFixed(3)); }
+  const nw = new Map(); $$('[data-k]', view).forEach(el => nw.set(el.dataset.k, el));
+  if (!D){ if (V.enter) V.enter(view, 0, true); return view; }
+
+  const oldKeys = [...old.keys()], newKeys = [...nw.keys()], R1 = new Map();
+  nw.forEach((el, k) => R1.set(k, el.getBoundingClientRect()));
+  /* the ripple starts at the piece you are following and spreads outward */
+  const focus = m => {
+    for (const k of [`b${S.selByte}`, `c${S.sel}`]){ const r = m.get(k); if (r && r.width) return r; }
+    const ts = [...m.keys()].filter(k => k.startsWith(`t${S.selByte}-`)).map(k => m.get(k)).filter(r => r && r.width);
+    return ts.length ? union(ts) : null;
+  };
+  const ripple = (m, fb) => {
+    const F = focus(m) || fb, fx = F.left + F.width / 2, fy = F.top + F.height / 2;
+    const dist = r => Math.hypot(r.left + r.width / 2 - fx, r.top + r.height / 2 - fy);
+    let mx = 1; m.forEach(r => { if (r && r.width) mx = Math.max(mx, dist(r)); });
+    const spread = Math.min(420, 120 + m.size * 5);
+    return r => dist(r) / mx * spread;
+  };
+  const vr = view.getBoundingClientRect(), rad = ripple(R1, vr), radOld = old.size ? ripple(old, vr) : () => 0;
+  /* clusters: a character's bytes, or a byte's bits, leave together before they fan out */
+  const groupR = new Map();
+  if (V.group) nw.forEach((el, k) => { const g = V.group(el), r = R1.get(k); if (g == null || !r.width) return; groupR.set(g, groupR.has(g) ? union([groupR.get(g), r]) : r); });
+  const sibN = new Map();
+  nw.forEach((el, k) => {
+    const r1 = R1.get(k); if (!r1.width) return;
+    let r0 = old.get(k), kind = 'move', pk = null;
+    if (!r0){ pk = parentIn(k, old); if (pk){ r0 = old.get(pk); kind = 'split'; } }
+    if (!r0){ const kids = oldKeys.filter(x => isUnder(k, x)); if (kids.length){ r0 = union(kids.map(x => old.get(x))); kind = 'merge'; } }
+    const g = V.group ? V.group(el) : null;
+    const base = o.delay ? o.delay(el, kind) : g != null && groupR.has(g) ? .65 * rad(groupR.get(g)) + .35 * rad(r1) : rad(r1);
+    if (!r0){
+      A(el, [{opacity: 0, transform: 'translateY(24px) scale(.88)'}, {opacity: 1, transform: 'none'}], {duration: D * .8, delay: base * SP() + D * .25, fill: 'backwards'});
+      return;
+    }
+    const rN = radOf(el);
+    if (kind === 'split'){
+      /* children are born at the centre of their parent, rise, then settle into place: parent first, then siblings */
+      const n = sibN.get(pk) || 0; sibN.set(pk, n + 1);
+      const s0 = .35, ex = r0.left + r0.width / 2 - r1.left - r1.width * s0 / 2, ey = r0.top + r0.height / 2 - r1.top - r1.height * s0 / 2, lift = o.lift ?? 34;
+      A(el, [{transform: `translate(${ex}px,${ey}px) scale(${s0})`, opacity: 0, borderRadius: `${(rN / s0).toFixed(1)}px`},
+             {transform: `translate(${ex * .55}px,${ey * .55 - lift}px) scale(.8)`, opacity: 1, offset: .45},
+             {transform: 'none', opacity: 1, borderRadius: `${rN}px`}],
+        {duration: D, delay: (rad(r0) + n * 16) * SP() + D * .1, easing: EZO, fill: 'backwards'});
+      return;
+    }
+    if (kind === 'merge'){
+      /* the parent re-forms once its children have converged */
+      A(el, [{transform: aboutC(r1.width, r1.height, .85), opacity: 0}, {opacity: 1, offset: .4}, {transform: 'none', opacity: 1}], {duration: D * .75, delay: D * .28 + base * .5 * SP(), easing: EZO, fill: 'backwards'});
+      return;
+    }
+    const dx = r0.left - r1.left, dy = r0.top - r1.top, sx = r0.width / r1.width, sy = r0.height / r1.height;
+    if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(sx - 1) + Math.abs(sy - 1) < .01) return;
+    /* the corner radius is counter-scaled so the visible shape changes smoothly from the old box to the new one */
+    const rO = oldRad.get(k) ?? rN, rr = rO || rN;
+    const k0 = {transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})`}, k1 = {transform: 'none'};
+    if (rr){ k0.borderRadius = `${(rO / sx).toFixed(1)}px / ${(rO / sy).toFixed(1)}px`; k1.borderRadius = `${rN}px`; }
+    A(el, [k0, k1], {duration: D, delay: base * SP(), easing: EZO, fill: 'backwards'});
+  });
+  /* the old view stays on top as a ghost: shared pieces hide, split parents pulse and dissolve, children converge into their parent */
+  if (gv){
+    $$('[data-k]', gv).forEach(el => {
+      const k = el.dataset.k, T = el.style.transform || '', w = el.offsetWidth, h = el.offsetHeight;
+      if (nw.has(k)){ el.style.visibility = 'hidden'; return; }
+      if (newKeys.some(x => isUnder(k, x))){
+        A(el, [{opacity: 1, filter: 'brightness(1)'}, {opacity: 1, transform: `${T} ${aboutC(w, h, 1.07)}`, filter: 'brightness(1.9)', offset: .3}, {opacity: 0, transform: `${T} ${aboutC(w, h, .9)}`, filter: 'brightness(1)'}], {duration: D * .45, easing: 'ease-out'});
+        return;
+      }
+      const a = parentIn(k, nw);
+      if (a){
+        const r0 = el.getBoundingClientRect(), r1 = R1.get(a);
+        el.style.transform = 'none'; const u = el.getBoundingClientRect(); el.style.transform = T;
+        const s = .55, tx = r1.left + r1.width / 2 - (u.left + u.width * s / 2), ty = r1.top + r1.height / 2 - (u.top + u.height * s / 2);
+        A(el, [{opacity: 1}, {opacity: 1, offset: .5}, {transform: `translate(${tx}px,${ty}px) scale(${s})`, opacity: 0}], {duration: D * .7, delay: radOld(r0) * .5 * SP(), easing: EZIO});
+        return;
+      }
+      A(el, [{opacity: 1}, {opacity: 0, transform: `${T} ${aboutC(w, h, .8)}`}], {duration: D * .4});
+    });
+    $$('.deco', gv).forEach(d => { if (!d.closest('[data-k]')) A(d, [{opacity: 1}, {opacity: 0}], {duration: 280 * SP()}); });
+    setTimeout(() => { if (tx === S.txId) gv.remove(); }, D * 1.4 + 500);
+  }
+  $$('.deco', view).forEach(d => { if (!d.closest('[data-k]')) A(d, [{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 440 * SP(), delay: D * .4 + rad(d.getBoundingClientRect()) * .4 * SP(), fill: 'backwards'}); });
+  if (V.enter) V.enter(view, D, false);
+  return view;
+}
+
+/* ================= words on the left ================= */
+const W = t => { const ws = t.split(' '); return ws.map(w => `<span class="w"><span>${esc(w)}</span></span>`).join(' '); };
+function capHTML(n){
+  const m = M(), B = m.bytes.length;
+  if (n === LAST) return `<div class="cap-in"><p class="eyebrow"><span class="en">✓</span><span>Summary</span></p>
+    <h2 class="hl" aria-label="That’s the whole trip">${W('That’s the whole trip')}</h2>
+    <p class="lead">${q(S.text)} became ${plural(B, 'byte')}, which is ${fmt(B * 8)} bits. They were stored in memory, sent as electricity and read by the CPU.</p>
+    <div class="ins"><span class="k">Your turn</span><p>Click any stop in the journey to jump back to that step. Click a tile to follow a different character.</p></div>
+    <details class="more"${S.moreOpen ? ' open' : ''}><summary>More detail</summary><p>Every message, photo and app on your computer goes through these same steps, billions of times every second.</p></details></div>`;
+  const s = STEPS[n - 1], title = stepTitle(n - 1);
+  return `<div class="cap-in"><p class="eyebrow"><span class="en">${pad(n)}</span><span>${s.short}</span><span class="md">${esc(MODE_NAME(S.an))}</span></p>
+    <h2 class="hl" aria-label="${esc(title)}">${W(title)}</h2>
+    <p class="lead">${s.text[0]}</p>
+    <div class="ins"><span class="k">For ${q(shortText(S.text))}</span><p>${insight(s.key)}</p></div>
+    <details class="more"${S.moreOpen ? ' open' : ''}><summary>More detail</summary><p>${s.text[1]}</p><p class="fact">${s.fact}</p></details></div>`;
+}
+function setCap(n){
+  const old = capEl.firstElementChild, d = SP();
+  if (old) ghostOut(old, 300 * d, [{opacity: 1, transform: 'none', filter: 'blur(0px)'}, {opacity: 0, transform: `translateX(${-28 * (S.dir || 1)}px)`, filter: 'blur(6px)'}]);
+  capEl.innerHTML = capHTML(n);
+  const c = capEl.firstElementChild; if (!d) return;
+  A($('.eyebrow', c), [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 600, delay: 150, fill: 'backwards'});
+  $$('.hl .w>span', c).forEach((w, i) => A(w, [{transform: 'translateY(110%)'}, {transform: 'none'}], {duration: 720 * d, delay: (180 + i * 50) * d, easing: EZO, fill: 'backwards'}));
+  [...c.children].slice(2).forEach((x, i) => A(x, [{opacity: 0, transform: `translateX(${28 * (S.dir || 1)}px)`}, {opacity: 1, transform: 'none'}], {duration: 620 * d, delay: (400 + i * 90) * d, fill: 'backwards'}));
+}
+capEl.addEventListener('toggle', e => { if (e.target.matches('.more')) S.moreOpen = e.target.open; }, true);
+
+/* ================= the strip under the stage ================= */
+function updateDetail(anim = true){
+  const V = VIEWS[VK[S.scene]];
+  const old = detEl.firstElementChild;
+  if (anim && old && SP()) ghostOut(old, 220, [{opacity: 1}, {opacity: 0, transform: 'translateY(-6px)'}]);
+  detEl.innerHTML = V && V.detail ? V.detail() : '';
+  const c = detEl.firstElementChild;
+  if (anim && c && SP()) A(c, [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 500, delay: 120, fill: 'backwards'});
+  if (V && V.detailIn) V.detailIn(detEl);
+  if (S.scene === 7) setCpuButtons();
+}
+function markSel(){
+  $$('[data-k]', board).forEach(el => { const bj = el.dataset.bj, ci = el.dataset.ci; el.classList.toggle('sel', bj !== undefined ? +bj === S.selByte : ci !== undefined && +ci === S.sel); });
+  $$('.brow,.mrow[data-bj]', board).forEach(r => r.classList.toggle('sel', +r.dataset.bj === S.selByte));
+  $$('.tick', board).forEach(r => r.classList.toggle('on', +r.dataset.bj === S.selByte));
+  const V = VIEWS[VK[S.scene]]; if (V && V.onSel) V.onSel(); winSel();
+}
+
+/* ================= the views: what the phrase looks like in each step ================= */
+const BW = () => Math.max(240, board.clientWidth - 48);
+const tileOpen = (c, cls) => `<div class="tk ${cls} c${c.color}${c.i === S.sel ? ' sel' : ''}" style="--i:${c.i}" data-k="c${c.i}" data-ci="${c.i}" tabindex="0" role="button" aria-label="Character ${c.i + 1}: ${esc(kind(c.ch, c.cp))}">`;
+const bitTok = (j, k, x, c, extra = '') => `<span class="tk bit b${x} c${c.color}${extra}" data-k="t${j}-${k}" data-bj="${j}" data-ci="${c.i}" data-bit="${k}"${S.scene === 4 ? ` role="button" tabindex="0" aria-label="Bit worth ${PV[k]}, now ${x}"` : ''}>${x}</span>`;
+const VIEWS = {};
+
+VIEWS.word = {
+  fit: true,
+  u: () => clamp(BW() / (M().chars.length * 72), .3, 1.25),
+  html: () => `<div class="view v-word">${M().chars.map(c => `<span class="tk lt c${c.color}" data-k="c${c.i}"><span class="lg">${c.cp === 32 ? ' ' : esc(glyph(c))}</span><span class="ls"><b>${fmt(c.cp)}</b><i>${bin8(c.bytes[0])}${c.bytes.length > 1 ? '…' : ''}</i></span></span>`).join('')}<i class="scanbar"></i><p class="bootcap">${esc(bootCaption())}</p></div>`
+};
+
+VIEWS.chars = {
+  u: () => clamp(BW() / (Math.min(M().chars.length, 8) * 94), .48, 1.4),
+  ease: 'cubic-bezier(.34,1.32,.5,1)',
+  html: () => `<div class="view v-chars">${M().chars.map(c => `${tileOpen(c, 'tile')}<span class="gl">${esc(glyph(c))}</span><span class="deco ix">${c.i + 1}</span></div>`).join('')}</div>`,
+  enter(view, D){ later(() => view.classList.add('idle'), D + 600); },
+  detail(){
+    const c = selC(), n = M().chars.length;
+    return `<div class="dt"><div class="dt-big c${c.color}">${esc(glyph(c))}</div><div class="dt-txt"><p class="dt-k">Character ${c.i + 1} of ${n}</p><p><b>${q(glyph(c))}</b> is ${esc(kind(c.ch, c.cp))}. ${c.cp === 32 ? 'A space is a real character too, with its own number.' : 'It keeps this colour in every step, so you can follow it.'} <span class="hint">Click any tile to follow a different character.</span></p></div></div>`;
+  }
+};
+
+VIEWS.numbers = {
+  u: () => clamp(BW() / (Math.min(M().chars.length, 7) * 116), .45, 1.3),
+  html: () => `<div class="view v-num">${M().chars.map(c => `${tileOpen(c, 'ntile')}<span class="gl">${esc(glyph(c))}</span><span class="nm">${fmt(c.cp)}</span><span class="up">${uplus(c.cp)}</span></div>`).join('')}<i class="scan"></i></div>`,
+  /* a scanner sweeps across: each card looks up its number as the light passes over it */
+  enter(view, D, instant){
+    if (instant || !SP()) return;
+    const sweep = 1500 * SP(), start = D * .7;
+    const tiles = $$('.ntile', view);
+    const xs = tiles.map(t => t.offsetLeft + t.offsetWidth / 2);
+    const lo = Math.min(...xs) - 40, hi = Math.max(...xs) + 40;
+    A($('.scan', view), [{left: lo + 'px', opacity: 0}, {opacity: 1, offset: .08}, {opacity: 1, offset: .9}, {left: hi + 'px', opacity: 0}], {duration: sweep, delay: start, easing: 'cubic-bezier(.45,.05,.55,.95)', fill: 'both'});
+    tiles.forEach((t, i) => {
+      const nm = $('.nm', t), c = M().chars[+t.dataset.ci], f = (xs[i] - lo) / Math.max(1, hi - lo);
+      nm.textContent = '?'; nm.style.opacity = '.3';
+      later(() => { nm.style.opacity = ''; countUp(nm, c.cp, 650); t.classList.add('hit'); later(() => t.classList.remove('hit'), 800); }, start + sweep * f);
+    });
+  },
+  detail(){
+    const c = selC(), cells = [];
+    for (let x = c.cp - 4; x <= c.cp + 4; x++) if (x >= 0) cells.push(`<span class="${x === c.cp ? 'on c' + c.color : ''}"><b>${esc(showCp(x))}</b>${fmt(x)}</span>`);
+    return `<div class="dt"><div class="dt-txt" style="flex:0 1 270px"><p class="dt-k">Looked up in Unicode</p><p><b>${q(glyph(c))}</b> is number <b>${fmt(c.cp)}</b> (${uplus(c.cp)}). Here are its neighbours in the table.</p></div><div class="ruler">${cells.join('')}</div></div>`;
+  },
+  detailIn(d){ const on = $('.ruler .on', d); if (on && SP()) A(on, [{transform: 'scale(.7)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 600, delay: 200, easing: BOUNCE, fill: 'backwards'}); }
+};
+
+VIEWS.bytes = {
+  u: () => { const m = M(); return clamp(BW() / (Math.min(m.bytes.length, 8) * 82 + Math.min(m.chars.length, 8) * 20), .42, 1.3); },
+  html: () => `<div class="view v-bytes">${M().chars.map(c => `<div class="grp"><div class="gb">${c.bytes.map((v, k) => { const j = c.start + k; return `<div class="tk byte c${c.color}${j === S.selByte ? ' sel' : ''}" data-k="b${j}" data-bj="${j}" data-ci="${c.i}" tabindex="0" role="button" aria-label="Byte ${j + 1}: ${v}"><b>${v}</b><small>byte ${j + 1}</small></div>`; }).join('')}</div><div class="deco brk c${c.color}"><span>${esc(glyph(c))} · ${plural(c.bytes.length, 'byte')}</span></div></div>`).join('')}</div>`,
+  delay: el => +el.dataset.bj * 45,
+  detail(){
+    const c = selC(), bits = c.cp.toString(2).padStart(c.payload, '0').split('');
+    let p = 0;
+    const res = c.tmpl.map(t => t.split('').map(ch => ch === 'x' ? `<i class="pl">${bits[p++]}</i>` : `<i class="mk">${ch}</i>`).join('')).join(' ');
+    const tm = c.tmpl.map(t => t.split('').map(ch => ch === 'x' ? '<i class="x">x</i>' : `<i class="mk">${ch}</i>`).join('')).join(' ');
+    return `<div class="dt"><div class="dt-txt" style="flex:1 1 240px"><p class="dt-k">How ${q(glyph(c))} is packed</p><p>${c.bytes.length === 1 ? `${fmt(c.cp)} is small, so it fits in <b>one byte</b> that starts with 0.` : `${fmt(c.cp)} is too big for one byte, so UTF-8 uses <b>${c.bytes.length} bytes</b>. Coloured bits are the number. Grey bits are markers.`}</p></div>
+      <div class="recipe c${c.color}"><small>the number</small><span class="r-num">${bits.map(b => `<i class="pl">${b}</i>`).join('')}</span><small>pattern</small><span class="r-tm">${tm}</span><small>bytes</small><span class="r-res">${res}</span></div></div>`;
+  },
+  detailIn(d){ if (!SP()) return; $$('.r-res .pl', d).forEach((b, i) => A(b, [{opacity: 0, transform: 'translateY(-14px)'}, {opacity: 1, transform: 'none'}], {duration: 400, delay: 250 + i * 35, easing: BOUNCE, fill: 'backwards'})); }
+};
+
+const brow = (b, j) => { const c = M().chars[b.ci], v = val(j);
+  return `<div class="brow${j === S.selByte ? ' sel' : ''}" data-bj="${j}"><span class="tk lbl c${c.color}" data-k="b${j}" data-bj="${j}" data-ci="${b.ci}">${v}</span><span class="bits">${bin8(v).split('').map((x, k) => bitTok(j, k, x, c)).join('')}</span><span class="deco eq">${esc(byteChar(v) || '·')}</span></div>`; };
+VIEWS.binary = {
+  layout(){ const B = M().bytes.length, W = BW(); let cols = B <= 5 ? 1 : B <= 12 ? 2 : 3, u = 1; for (; cols >= 1; cols--){ u = Math.min(1.2, W / (cols * 415 + (cols - 1) * 34)); if (u >= .62 || cols === 1) break; } return {cols, u: Math.max(.4, u)}; },
+  u(){ return this.layout().u; },
+  html(){ const {cols} = this.layout(), m = M();
+    const hdr = `<div class="deco pvh">${PV.map(p => `<span>${p}</span>`).join('')}</div>`.repeat(Math.min(cols, m.bytes.length));
+    return `<div class="view v-bin" style="--cols:${cols}">${hdr}${m.bytes.map((b, j) => brow(b, j)).join('')}</div>`; },
+  delay: el => (+el.dataset.bj || 0) * 50 + (+el.dataset.bit || 0) * 16,
+  /* the bits spin like a slot machine, then land on their real value */
+  enter(view, D, instant){
+    if (instant || !SP() || S.simple) return;
+    const bits = $$('.bit', view), t0 = performance.now();
+    const end = bits.map(b => D * .55 + (+b.dataset.bj) * 70 + (+b.dataset.bit) * 55 + 300);
+    loop(t => {
+      const dt = t - t0; let live = false;
+      bits.forEach((b, i) => {
+        if (!b.isConnected) return;
+        const fin = b.classList.contains('b1') ? '1' : '0';
+        if (dt < end[i]){ live = true; if (dt > D * .15) b.textContent = Math.random() < .5 ? '0' : '1'; }
+        else if (!b._landed){ b._landed = true; b.textContent = fin; b.animate([{scale: 1.3}, {scale: 1}], {duration: 380, easing: BOUNCE}); }
+      });
+      return live;
+    });
+  },
+  detail(){
+    const j = S.selByte, v = val(j), orig = M().bytes[j].v, c = M().chars[M().bytes[j].ci];
+    const on = PV.filter((p, k) => (v >> (7 - k)) & 1);
+    return `<div class="dt"><div class="pv c${c.color}">${PV.map((p, k) => { const x = (v >> (7 - k)) & 1; return `<button type="button" class="pvc${x ? ' on' : ''}" data-fb="${j}-${k}" aria-label="Flip the bit worth ${p}"><small>${p}</small><b>${x}</b></button>`; }).join('')}</div>
+      <div class="dt-txt"><p class="sum">${on.length ? on.join(' + ') : '0'} = <b>${v}</b>${byteChar(v) ? ` → <b>${esc(byteChar(v))}</b>` : ''}</p><p class="hint">${v !== orig ? `You changed byte ${j + 1}. It was ${orig}. <button type="button" class="lnk" data-act="undo">Undo</button>` : `Byte ${j + 1}. Click any bit to flip it and build a new number.`}</p></div></div>`;
+  }
+};
+function setRow(j){
+  const row = $(`.brow[data-bj="${j}"]`, board); if (!row) return;
+  const v = val(j);
+  $$('.bit', row).forEach((b, k) => { const x = (v >> (7 - k)) & 1; b.classList.toggle('b1', !!x); b.classList.toggle('b0', !x); b.textContent = x; b.setAttribute('aria-label', `Bit worth ${PV[k]}, now ${x}`); });
+  $('.lbl', row).textContent = v; $('.eq', row).textContent = byteChar(v) || '·';
+}
+function flipBit(j, k){
+  const v0 = val(j), v = v0 ^ (1 << (7 - k));
+  if (v === M().bytes[j].v) delete S.flip[j]; else S.flip[j] = v;
+  S.selByte = j; S.sel = M().bytes[j].ci;
+  setRow(j);
+  const bt = $(`.brow[data-bj="${j}"] .bit[data-bit="${k}"]`, board); if (bt){ bt._landed = true; bt.animate([{scale: 1.4}, {scale: 1}], {duration: 450, easing: BOUNCE}); }
+  const lb = $(`.brow[data-bj="${j}"] .lbl`, board); if (lb) lb.animate([{scale: 1.15}, {scale: 1}], {duration: 400, easing: BOUNCE});
+  markSel(); updateDetail(false); flipFx(k, v > v0); cpu = null;
+}
+
+VIEWS.memory = {
+  layout(){ const B = M().bytes.length + 2, W = BW(); let cols = B <= 10 ? 1 : B <= 20 ? 2 : 3, u = 1; for (; cols >= 1; cols--){ u = Math.min(1.2, W / (cols * 370 + (cols - 1) * 26 + 30)); if (u >= .7 || cols === 1) break; } return {cols, u: Math.max(.45, u), rows: Math.ceil(B / cols)}; },
+  u(){ return this.layout().u; },
+  html(){ const {rows} = this.layout(), m = M(), B = m.bytes.length;
+    const empty = a => `<div class="mrow empty deco"><span class="ad">${addr(a)}</span><span class="bits">${'<i></i>'.repeat(8)}</span><span class="mv">empty</span></div>`;
+    return `<div class="view v-mem"><p class="deco ram-h">RAM · one row = one byte</p><div class="mgrid" style="--rows:${rows}">${empty(BASE - 1)}${m.bytes.map((b, j) => { const c = m.chars[b.ci];
+      return `<div class="mrow${j === S.selByte ? ' sel' : ''}" data-bj="${j}"><span class="deco ad">${addr(BASE + j)}</span><span class="bits">${bin8(val(j)).split('').map((x, k) => bitTok(j, k, x, c)).join('')}</span><span class="deco mv">${val(j)}</span></div>`; }).join('')}${empty(BASE + B)}</div></div>`; },
+  /* bytes are written one after another, top to bottom */
+  delay: el => (+el.dataset.bj) * 120 + (+el.dataset.bit) * 14,
+  enter(view, D, instant){ if (instant) return; $$('.mrow[data-bj]', view).forEach(r => later(() => r.classList.add('wr'), D * .8 + (+r.dataset.bj) * 120 * SP())); },
+  detail(){
+    const j = S.selByte, b = M().bytes[j], c = M().chars[b.ci], B = M().bytes.length;
+    return `<div class="dt"><div class="dt-addr">${addr(BASE + j)}</div><div class="dt-txt"><p class="dt-k">Address ${addr(BASE + j)}</p><p>This slot holds <b>${val(j)}</b> (${bin8(val(j))}), ${c.bytes.length > 1 ? `byte ${b.k + 1} of ${q(glyph(c))}` : `the character ${q(glyph(c))}`}. Your phrase fills ${B} address${B === 1 ? '' : 'es'} in a row. <span class="hint">Click a row to see its address.</span></p></div></div>`;
+  }
+};
+
+VIEWS.voltage = {
+  u: () => clamp((BW() - (BW() < 520 ? 60 : 160)) / (M().bytes.length * 30), .26, 1.4),
+  html(){ const m = M(), B = m.bytes.length; let h = '';
+    for (let k = 0; k < 8; k++){
+      const r = k + 1;
+      h += `<span class="deco wl" style="grid-row:${r};grid-column:1"><span class="wn">wire ${k + 1}</span><small>${PV[k]}</small></span>`;
+      h += `<svg class="deco tr" style="grid-row:${r};grid-column:2 / span ${B}" viewBox="0 0 ${B * 100} 40" preserveAspectRatio="none" aria-hidden="true">${trace(m.bytes.map((b, j) => (val(j) >> (7 - k)) & 1))}</svg>`;
+      m.bytes.forEach((b, j) => { const x = (val(j) >> (7 - k)) & 1, c = m.chars[b.ci];
+        h += bitTok(j, k, x, c, j === S.selByte ? ' sel' : '').replace('<span ', `<span style="--j:${j};grid-row:${r};grid-column:${j + 2}" `); });
+      h += `<span class="deco pin" style="grid-row:${r};grid-column:${B + 2}"></span>`;
+    }
+    h += `<span class="deco selband" style="grid-column:${S.selByte + 2}"></span><span class="deco clk" style="grid-column:2 / span ${B}"><i></i></span>`;
+    h += m.bytes.map((b, j) => `<span class="deco tick${j === S.selByte ? ' on' : ''}" data-bj="${j}" style="--j:${j};grid-row:9;grid-column:${j + 2}">${esc(byteChar(val(j)) || '·')}</span>`).join('');
+    return `<div class="view v-volt" style="--B:${B};--sx:${((S.selByte + .5) / B * 100).toFixed(2)}%"><div class="vg">${h}</div><p class="deco cpu-tag">all 8 wires carry one byte at the same moment &nbsp;→&nbsp; to the CPU</p></div>`; },
+  group: el => el.dataset.bj,
+  /* every byte turns sideways: its 8 bits become the 8 wires, then the traces are drawn through them */
+  enter(view, D, instant){
+    const quick = instant || !SP();
+    if (!quick) $$('.tr', view).forEach((s, k) => A(s, [{clipPath: 'inset(0 100% 0 0)'}, {clipPath: 'inset(0 0 0 0)'}], {duration: 700 * SP(), delay: D * .55 + k * 45 * SP(), easing: EZIO, fill: 'backwards'}));
+    const go = () => { view.classList.add('live'); clock(view); };
+    if (quick) go(); else later(go, D + 500 * SP());
+  },
+  onSel(){ const v = $('.v-volt', board); if (!v) return; const sb = $('.selband', v); if (sb) sb.style.gridColumn = S.selByte + 2; v.style.setProperty('--sx', ((S.selByte + .5) / M().bytes.length * 100).toFixed(2) + '%'); },
+  detail(){
+    const j = S.selByte, b = M().bytes[j], c = M().chars[b.ci], v = val(j);
+    return `<div class="dt"><div class="lv">${bin8(v).split('').map(x => `<span class="${x === '1' ? 'hi' : 'lo'}"><i></i><b>${x}</b></span>`).join('')}</div><div class="dt-txt"><p class="dt-k">Byte ${j + 1} · ${q(glyph(c))} · ${v}</p><p>A high wire, about 1 volt, means <b>1</b>. A low wire, about 0 volts, means <b>0</b>. The CPU reads all 8 wires at once, so a whole byte arrives in one tick.</p></div></div>`;
+  }
+};
+
+/* ---------------- step 7: the CPU runs the real program on your bytes ---------------- */
+VIEWS.cpu = {
+  html(){ const m = M(), B = m.bytes.length, rows = B > 12 ? Math.ceil(B / 2) : B;
+    return `<div class="view v-cpu"><svg class="cbus" aria-hidden="true"><g class="cb-fx"></g></svg><div class="cmem"><p class="deco ck">Memory</p><div class="cm-list" style="--rows:${rows}">${m.bytes.map((b, j) => { const c = m.chars[b.ci], v = cpu ? cpu.mem[j] : val(j);
+      return `<div class="tk mbyte c${c.color}" data-k="b${j}" data-bj="${j}" data-ci="${b.ci}"><span class="ad">${addr(BASE + j)}</span><b>${v}</b><i>${esc(byteChar(v) || '·')}</i></div>`; }).join('')}</div></div>
+      <div class="deco chip" id="chip"><div class="die"><div class="die-h"><span class="ck">CPU</span><span class="phase" id="cPh">ready</span></div><div><p class="asm" id="cAsm">—</p><p class="hx" id="cHex">machine code: —</p></div><div class="regs"><div class="rg" id="gAL"><small>AL</small><b id="rAL">0</b></div><div class="rg" id="gRSI"><small>RSI</small><b id="rRSI">${addr(BASE)}</b></div><div class="rg" id="gRCX"><small>RCX</small><b id="rRCX">${B}</b></div></div><div class="albits" id="alBits" aria-hidden="true">${'<i>0</i>'.repeat(8)}</div></div></div>
+      <div class="deco pg"><p class="ck">Program · 23 bytes of machine code</p><ol class="prog">${PROG.map(p => `<li data-off="${p.off}"><code class="o">${hex2(p.off)}</code><code class="b">${p.bytes.map(hex2).join(' ')}</code><code class="a">${esc(p.asm)}</code></li>`).join('')}</ol></div></div>`; },
+  delay: el => (+el.dataset.bj) * 40,
+  enter(){ if (!cpu) cpu = newCpu(); renderCpu(); },
+  detail(){ return `<div class="dt"><div class="cbtns"><button type="button" class="btn pri" data-act="step">Step</button><button type="button" class="btn" data-act="run">Run ▶</button><button type="button" class="btn" data-act="reset">Reset</button></div><div class="dt-txt"><p class="dt-k" id="cK">${cpuK()}</p><p id="cEx">${cpuEx()}</p></div></div>`; }
+};
+const cpuK = () => !cpu || !cpu.count ? 'Ready' : cpu.done ? `Finished · ${cpu.count} instructions` : `Instruction ${cpu.count} · ${esc(cpu.last.ins.asm)}`;
+function cpuEx(){
+  if (!cpu || !cpu.count) return 'RSI points at your first byte. RCX counts the bytes that are left. Press <b>Step</b> to run one instruction, or <b>Run</b> to run them all.';
+  if (cpu.done){ let out = ''; try { out = new TextDecoder().decode(new Uint8Array(cpu.mem)); } catch (e) {} const ch = cpu.mem.some((v, j) => v !== val(j));
+    return `Done! Memory now holds <b>${q(out)}</b>. ${ch ? 'The small letters became capitals.' : 'Nothing changed, because there were no small letters a to z.'}`; }
+  return `${esc(cpu.last.ins.en)}. ${esc(cpu.last.ex)}`;
+}
+const inCpu = () => $('.v-cpu', board);
+function renderCpu(){
+  const v = inCpu(); if (!v || !cpu) return;
+  $$('.mbyte', v).forEach((el, j) => { const x = cpu.mem[j]; $('b', el).textContent = x; $('i', el).textContent = byteChar(x) || '·'; el.classList.toggle('cur', !cpu.done && cpu.count > 0 && cpu.rsi - BASE === j); });
+  $('#rAL', v).textContent = cpu.al + (byteChar(cpu.al) ? ' ' + byteChar(cpu.al) : '');
+  $('#rRSI', v).textContent = addr(cpu.rsi); $('#rRCX', v).textContent = cpu.rcx;
+  $$('#alBits i', v).forEach((b, k) => { const x = (cpu.al >> (7 - k)) & 1; b.textContent = x; b.classList.toggle('on', !!x); });
+  $$('.prog li', v).forEach(li => li.classList.toggle('on', !cpu.done && cpu.count > 0 && +li.dataset.off === cpu.rip));
+  const ins = cpu.last && cpu.last.ins;
+  $('#cAsm', v).textContent = ins ? ins.asm : '—'; $('#cHex', v).textContent = 'machine code: ' + (ins ? ins.bytes.map(hex2).join(' ') : '—');
+  $('#chip', v).classList.toggle('done', cpu.done);
+  const k = $('#cK', detEl), e = $('#cEx', detEl); if (k) k.innerHTML = cpuK(); if (e) e.innerHTML = cpuEx();
+  setCpuButtons();
+}
+let cpu = null, cpuBusy = false, running = false;
+function setCpuButtons(){
+  const st = $('[data-act=step]', detEl), rn = $('[data-act=run]', detEl);
+  if (st) st.disabled = cpuBusy || running || !cpu || cpu.done;
+  if (rn) rn.innerHTML = running ? 'Pause ❚❚' : cpu && cpu.done ? 'Run again ↻' : 'Run ▶';
+}
+function stopRun(){ running = false; }
+function fly(a, b, text, ms){
+  return new Promise(res => {
+    if (!a || !b || !a.isConnected || !b.isConnected || ms < 60){ res(); return; }
+    const r0 = a.getBoundingClientRect(), r1 = b.getBoundingClientRect(), f = document.createElement('div');
+    f.className = 'flyer'; f.textContent = text; document.body.appendChild(f);
+    const w = f.offsetWidth, h = f.offsetHeight, x0 = r0.left + r0.width / 2 - w / 2, y0 = r0.top + r0.height / 2 - h / 2, x1 = r1.left + r1.width / 2 - w / 2, y1 = r1.top + r1.height / 2 - h / 2;
+    f.animate([{transform: `translate(${x0}px,${y0}px) scale(.5)`, opacity: 0}, {opacity: 1, offset: .15}, {transform: `translate(${(x0 + x1) / 2}px,${Math.min(y0, y1) - 46}px) scale(1.15)`, offset: .5}, {transform: `translate(${x1}px,${y1}px) scale(.8)`, opacity: .3}], {duration: ms, easing: 'cubic-bezier(.45,0,.25,1)'})
+      .finished.then(() => { f.remove(); res(); }, () => { f.remove(); res(); });
+  });
+}
+const phase = (v, p) => { const e = $('#cPh', v); if (e){ e.textContent = p; e.classList.toggle('on', p !== 'ready' && p !== 'done'); } };
+async function cpuStep(f = 1){
+  let v = inCpu(); if (!v || !cpu || cpu.done || cpuBusy) return;
+  const tx = S.txId, gone = () => !(v = inCpu()) || tx !== S.txId;
+  cpuBusy = true; setCpuButtons();
+  const ins = PROG.find(p => p.off === cpu.rip), at = cpu.rip, idx = cpu.rsi - BASE, slow = f >= .12 && SP() > 0, sp = SP() || 1;
+  const li = $(`.prog li[data-off="${ins.off}"]`, v);
+  $$('.prog li', v).forEach(x => x.classList.toggle('on', x === li));
+  $('#chip', v).classList.add('busy'); phase(v, 'fetch');
+  if (slow) await busFly(v, 'fetch', li, ins.bytes.map(hex2).join(' '), 560 * f * sp);
+  if (gone()){ cpuBusy = false; return; }
+  $('#cAsm', v).textContent = ins.asm; $('#cHex', v).textContent = 'machine code: ' + ins.bytes.map(hex2).join(' ');
+  phase(v, 'decode'); if (slow) await wait(320 * f * sp);
+  if (gone()){ cpuBusy = false; return; }
+  phase(v, 'execute');
+  const mem = $$('.mbyte', v)[idx], al0 = cpu.al;
+  if (ins.op === 'load' && slow) await busFly(v, 'load', mem, String(cpu.mem[idx]), 620 * f * sp);
+  if (gone()){ cpuBusy = false; return; }
+  exec(cpu);
+  if (ins.op === 'store'){ if (slow) await busFly(v, 'store', mem, String(cpu.al), 620 * f * sp); if (mem && mem.isConnected){ mem.classList.remove('chg'); void mem.offsetWidth; mem.classList.add('chg'); } }
+  if (gone()){ cpuBusy = false; return; }
+  (cpu.regChanged || []).forEach(r => { const g = $('#g' + r.toUpperCase(), v); if (g){ g.classList.add('hot'); setTimeout(() => g.classList.remove('hot'), 420); } });
+  phase(v, cpu.done ? 'done' : 'ready'); $('#chip', v).classList.remove('busy');
+  cpuBusy = false; renderCpu();
+  opFx(v, ins, at, al0, slow, f * sp);
+}
+async function cpuRun(){
+  if (running){ running = false; setCpuButtons(); return; }
+  if (!cpu || cpu.done){ cpu = newCpu(); renderCpu(); }
+  running = true; setCpuButtons();
+  const f = clamp(14000 / (M().bytes.length * 9 * 1400), .06, .45);
+  while (running && cpu && !cpu.done && inCpu()){ await cpuStep(f); await wait(f < .12 ? 40 : 160 * f); }
+  running = false; setCpuButtons();
+}
+
+/* ---------------- summary: the phrase comes back together ---------------- */
+function journey(){
+  const c = selC(), b0 = c.bytes, bits = bin8(b0[0]);
+  const pts = bits.split('').map((x, k) => `${k * 10},${x === '1' ? 3 : 15} ${k * 10 + 10},${x === '1' ? 3 : 15}`).join(' ');
+  const up = c.cp >= 97 && c.cp <= 122 ? String.fromCharCode(c.cp - 32) : null;
+  const stops = [
+    [1, 'Character', esc(glyph(c))], [2, 'Number', fmt(c.cp)], [3, b0.length > 1 ? `${b0.length} bytes` : 'Byte', b0.join(' ')],
+    [4, 'Bits', b0.slice(0, 2).map(bin8).join(' ') + (b0.length > 2 ? ' …' : '')], [5, 'Address', addr(BASE + c.start)],
+    [6, 'Electricity', `<svg viewBox="0 0 80 18" aria-label="${bits}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`],
+    [7, 'CPU', up ? `${esc(c.ch)} → ${up}` : `${esc(glyph(c))} stays`]];
+  return stops.map(([n, k, v], i) => `<button type="button" class="js" data-go="${n}"><small>${pad(n)} · ${k}</small><b>${v}</b></button>`).join('');
+}
+VIEWS.summary = {
+  u: () => clamp(BW() / (Math.min(M().chars.length, 10) * 92), .45, 1.25),
+  ease: 'cubic-bezier(.34,1.25,.5,1)',
+  html: () => `<div class="view v-sum"><div class="sum-tiles">${M().chars.map(c => `${tileOpen(c, 'tile')}<span class="gl">${esc(glyph(c))}</span></div>`).join('')}</div><div class="deco jr" id="jr">${journey()}</div></div>`,
+  enter(view, D){ later(() => view.classList.add('idle'), D + 600); },
+  onSel(){ const j = $('#jr', board); if (j){ j.innerHTML = journey(); if (SP()) $$('.js', j).forEach((b, i) => A(b, [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 400, delay: i * 40, fill: 'backwards'})); } },
+  detail(){ const m = M(), B = m.bytes.length, ones = m.bytes.reduce((s, b) => s + bin8(b.v).split('1').length - 1, 0);
+    return `<div class="dt"><div class="stats"><div class="stat"><b data-cu="${m.chars.length}">${m.chars.length}</b><small>characters</small></div><div class="stat"><b data-cu="${B}">${B}</b><small>bytes</small></div><div class="stat"><b data-cu="${B * 8}">${B * 8}</b><small>bits</small></div><div class="stat"><b data-cu="${ones}">${ones}</b><small>high wires (1s)</small></div></div><div class="cbtns ml"><button type="button" class="btn pri" data-act="again">Try another phrase</button><button type="button" class="btn" data-act="trip">Send it again ↗</button><button type="button" class="btn" data-act="restart">Watch it again</button></div></div>`; },
+  detailIn(d){ $$('[data-cu]', d).forEach((b, i) => countUp(b, +b.dataset.cu, 1200, 400 + i * 130)); }
+};
+
+/* ================= navigation ================= */
+let launching = false;
+function goTo(n, o = {}){
+  if (!S.model || launching) return;
+  if (TRIP.el){ tripKill(); board.replaceChildren(); }
+  n = clamp(n, 0, LAST);
+  if (n === 0){ showIntro(); return; }
+  if (n === S.scene && introEl.hidden && board.firstElementChild) return;
+  S.txId++;
+  runCleanup(); stopRun(); settle();
+  /* flipped bits and the CPU state survive navigation: only a new phrase resets them (see prepare) */
+  S.dir = n >= S.scene ? 1 : -1;
+  S.scene = n;
+  if (!introEl.hidden){ if (!o.instant) ghostOut(introEl, 420 * SP()); introEl.hidden = true; storyEl.hidden = false; }
+  app.classList.remove('launching');
+  updateChrome();
+  morph(VK[n], {instant: o.instant, dur: o.dur, before: () => { storyEl.classList.remove('launch'); stageEl.scrollTop = 0; setCap(n); updateDetail(); setWin(VK[n], n, o.instant); }});
+  syncHash();
+}
+const next = () => { if (launching) return; if (TRIP.el){ goTo(LAST); return; } if (S.scene === 0) launch(); else if (S.scene === LAST) showIntro(); else if (S.scene === STEPS.length) playTrip(); else goTo(S.scene + 1); };
+const back = () => { if (launching) return; if (TRIP.el){ goTo(TRIP.from); return; } if (S.scene > 0) goTo(S.scene - 1); };
+$('#next').addEventListener('click', next);
+$('#back').addEventListener('click', back);
+$('#progress').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) goTo(+b.dataset.go); });
+$('#home').addEventListener('click', () => { if (S.scene) showIntro(); });
+$('#change').addEventListener('click', showIntro);
+document.addEventListener('keydown', e => {
+  if (launching && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')){ e.preventDefault(); skipLaunch(); return; }
+  if (!$('#about').hidden || !$('#welcome').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target.matches('input, textarea')) return;
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-k][tabindex]')){ e.preventDefault(); e.target.click(); return; }
+  if (e.key === 'ArrowRight'){ e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); back(); }
+});
+board.addEventListener('click', e => {
+  if (S.scene === 4){ const bt = e.target.closest('.bit'); if (bt){ flipBit(+bt.dataset.bj, +bt.dataset.bit); return; } }
+  const go = e.target.closest('[data-go]'); if (go){ goTo(+go.dataset.go); return; }
+  const t = e.target.closest('[data-bj],[data-ci]'); if (!t || !board.contains(t)) return;
+  if (t.dataset.bj !== undefined){ S.selByte = +t.dataset.bj; S.sel = M().bytes[S.selByte].ci; }
+  else { S.sel = +t.dataset.ci; S.selByte = M().chars[S.sel].start; }
+  markSel(); updateDetail();
+});
+board.addEventListener('pointermove', e => { const r = board.getBoundingClientRect(); board.style.setProperty('--mx', (e.clientX - r.left) + 'px'); board.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, {passive: true});
+detEl.addEventListener('click', e => {
+  const fb = e.target.closest('[data-fb]'); if (fb){ const [j, k] = fb.dataset.fb.split('-').map(Number); flipBit(j, k); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = {
+    step: () => cpuStep(1), run: cpuRun,
+    reset: () => { stopRun(); cpu = newCpu(); renderCpu(); const v = inCpu(); if (v){ phase(v, 'ready'); $('#cAsm', v).textContent = '—'; } },
+    undo: () => { delete S.flip[S.selByte]; cpu = null; setRow(S.selByte); updateDetail(false); },
+    again: showIntro, restart: () => goTo(1), trip: playTrip
+  }[a.dataset.act];
+  if (act) act();
+});
+let rzT = 0;
+addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (S.scene >= 1 && !launching && board.firstElementChild){ const vw = morph(VK[S.scene], {instant: true}); if (VK[S.scene] === 'memory') memLink(false); if (VK[S.scene] === 'cpu') cpuBus(vw); } }, 200); });
+
+/* ================= intro ================= */
+const measureCtx = document.createElement('canvas').getContext('2d');
+let lastBits = '';
+function updateMeter(){
+  const inp = $('#phrase'), raw = inp.value.replace(/[\r\n]/g, ''), cps = Array.from(raw), t = clip(raw), tc = Array.from(t).length;
+  const bytes = [...new TextEncoder().encode(t)], live = $('#live'), note = $('#bigNote'), field = $('#askForm');
+  $('#err').hidden = true;
+  if (!cps.length){ live.innerHTML = '<span>Start typing to see how many bits it becomes</span>'; setMode('letters'); $('#bitline').innerHTML = ''; lastBits = ''; note.hidden = true; field.classList.remove('over'); return; }
+  const an = analyze(build(t)); setMode(an.mode);
+  live.innerHTML = `<span class="badge">${esc(MODE_NAME(an))}</span><span>${tc} character${tc > 1 ? 's' : ''} → <b>${bytes.length} byte${bytes.length > 1 ? 's' : ''}</b> → <b>${bytes.length * 8} bits</b></span>`;
+  const last = bytes.slice(-3), key = bytes.join(',');
+  if (key !== lastBits){
+    $('#bitline').innerHTML = last.map((b, i) => `<span${i === last.length - 1 ? ' class="new"' : ''}>${bin8(b).split('').map(x => `<i class="b${x}">${x}</i>`).join('')}</span>`).join('');
+    const nb = $('#bitline .new'); if (nb && SP()) $$('i', nb).forEach((x, i) => A(x, [{opacity: 0, transform: 'translateY(-10px)'}, {opacity: 1, transform: 'none'}], {duration: 300, delay: i * 22, fill: 'backwards'}));
+    lastBits = key; hbSend(bytes[bytes.length - 1]);
+  }
+  const over = tc < cps.length;
+  field.classList.toggle('over', over);
+  if (over){
+    note.innerHTML = `<b>That’s a big one!</b> The tour can show up to ${MAXB} bytes on screen, so it will follow the first ${tc} character${tc > 1 ? 's' : ''}: <b>${q(t)}</b>. The rest is left out. Press Enter to go anyway, or make it shorter.`;
+    if (note.hidden){ note.hidden = false; if (SP()) A(note, [{opacity: 0, transform: 'translateY(-8px)'}, {opacity: 1, transform: 'none'}], {duration: 350}); field.classList.remove('shake'); void field.offsetWidth; field.classList.add('shake'); }
+  } else note.hidden = true;
+}
+/* the input box is drawn as a chip with 8 pins a side; each pin is one wire of a byte, so every byte you type
+   leaves along 8 wires at once: a lit pulse is a 1, a faint one is a 0 */
+const HB = {lanes: [], i: 0, last: 0, raf: 0, key: '', read: ''};
+const hbBytes = () => { const v = $('#phrase').value.replace(/[\r\n]/g, ''); return [...new TextEncoder().encode(v ? clip(v) : 'Words')]; };
+function homeBus(){
+  const svg = $('#hbus');
+  if (!svg || introEl.hidden) return;
+  const W = introEl.clientWidth, H = introEl.clientHeight, r = relR($('#askForm'), introEl), n = 8, g = 8, c0 = 10;
+  // only redraw when the box or the screen really moved, so pulses already on the wires keep going
+  const key = [W, H, r.l, r.t, r.w, r.h].map(Math.round).join();
+  if (key === HB.key && svg.firstChild) return;
+  HB.key = key; HB.lanes = [];
+  const y0 = r.cy - (n - 1) * g / 2, Yb = H - 44;
+  if (r.l < 140 || Yb - y0 < 170){ svg.innerHTML = ''; return; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const path = (P, C) => {
+    let d = `M${f1(P[0][0])} ${f1(P[0][1])}`;
+    for (let i = 1; i < P.length - 1; i++){
+      const [ax, ay] = P[i - 1], [bx, by] = P[i], [cx, cy] = P[i + 1], l1 = Math.hypot(bx - ax, by - ay), l2 = Math.hypot(cx - bx, cy - by), c = C[i - 1];
+      d += `L${f1(bx - (bx - ax) / l1 * c)} ${f1(by - (by - ay) / l1 * c)}L${f1(bx + (cx - bx) / l2 * c)} ${f1(by + (cy - by) / l2 * c)}`;
+    }
+    const z = P[P.length - 1]; return d + `L${f1(z[0])} ${f1(z[1])}`;
+  };
+  let s = '';
+  for (const side of [-1, 1]) for (let k = 0; k < n; k++){
+    // lane 0 (the top pin, bit 7) runs outermost on the way down, so no two wires ever cross
+    const y = y0 + k * g, ex = side < 0 ? r.l : r.r, xt = ex + side * (44 + (n - 1 - k) * g), yb = Yb - (n - 1 - k) * g, t = .414 * g;
+    const d = path([[ex + side * 7, y], [xt, y], [xt, yb], [side < 0 ? -40 : W + 40, yb]], [c0 + (n - 1 - k) * t, c0 + k * t]);
+    HB.lanes.push({k, d, side});
+    s += `<path class="hb-t" d="${d}"/><rect class="hb-pin" data-l="${HB.lanes.length - 1}" x="${f1(side < 0 ? r.l - 7 : r.r + 1)}" y="${f1(y - 1.5)}" width="6" height="3" rx=".8"/>`;
+  }
+  s += `<text class="hb-lab" x="${f1(r.l - 10)}" y="${f1(y0 - 14)}" text-anchor="end">8 WIRES · 1 BYTE</text><text class="hb-read" id="hbRead" x="${f1(r.r + 10)}" y="${f1(y0 - 14)}"></text>`;
+  svg.innerHTML = s;
+  $('#hbRead').innerHTML = HB.read;
+  HB.lanes.forEach((L, i) => { L.pin = svg.querySelector(`[data-l="${i}"]`); });
+}
+function hbSend(b){
+  const svg = $('#hbus');
+  if (b == null || !HB.lanes.length || RM || S.simple || introEl.hidden || !svg) return;
+  HB.last = performance.now();
+  HB.lanes.forEach(L => {
+    const on = (b >> (7 - L.k)) & 1, p = document.createElementNS(NS, 'path'), len = on ? 7 : 3;
+    p.setAttribute('d', L.d); p.setAttribute('pathLength', '100'); p.setAttribute('class', 'hb-p b' + on); p.style.strokeDasharray = len + ' 200';
+    svg.appendChild(p);
+    p.animate([{strokeDashoffset: len}, {strokeDashoffset: -100}], {duration: 2800, easing: 'cubic-bezier(.4,.05,.3,1)'}).finished.then(() => p.remove(), () => p.remove());
+    if (on && L.pin){ L.pin.classList.remove('hit'); void L.pin.getBoundingClientRect(); L.pin.classList.add('hit'); }
+  });
+  const rd = $('#hbRead');
+  if (rd){
+    rd.innerHTML = HB.read = (b > 31 && b < 127 ? `<tspan class="k">${esc(String.fromCharCode(b))}</tspan> → ` : 'part of a character → ') + bin8(b);
+    rd.animate([{opacity: 0}, {opacity: 1}], {duration: 300});
+  }
+}
+function hbStart(){
+  homeBus();
+  const svg = $('#hbus'), d = SP();
+  svg.getAnimations().forEach(a => a.cancel());
+  if (d) A(svg, [{opacity: 0}, {opacity: 1}], {duration: 1400, delay: 650 * d, easing: 'ease-out', fill: 'backwards'});
+  if (RM) return;
+  HB.i = 0;
+  every(() => {
+    if (document.hidden || performance.now() - HB.last < 1300) return;
+    const bs = hbBytes(); if (bs.length) hbSend(bs[HB.i++ % bs.length]);
+  }, 1500);
+}
+new ResizeObserver(() => { cancelAnimationFrame(HB.raf); HB.raf = requestAnimationFrame(() => { if (!introEl.hidden) homeBus(); }); }).observe($('#introIn'));
+addEventListener('resize', () => { cancelAnimationFrame(HB.raf); HB.raf = requestAnimationFrame(() => { if (!introEl.hidden) homeBus(); }); });
+$('#phrase').addEventListener('input', updateMeter);
+$('#askForm').addEventListener('submit', e => { e.preventDefault(); launch(); });
+$('#ex').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b || launching) return; $('#phrase').value = b.dataset.ex; updateMeter(); setTimeout(launch, 350); });
+function playIntro(){
+  const h = new Date().getHours();
+  const greet = (h < 5 ? 'Hello, night owl!' : h < 12 ? 'Good morning!' : h < 18 ? 'Good afternoon!' : 'Good evening!') + ' Let’s look inside a computer.';
+  const hello = $('#hello'), d = SP();
+  if (!d) hello.textContent = greet; else { let i = 0; hello.textContent = ''; S.helloT = every(() => { if (i <= greet.length) hello.textContent = greet.slice(0, i++); }, 30); }
+  const ii = $('#introIn'); ii.getAnimations().forEach(a => a.cancel());
+  if (d){
+    $$('.ih .w>span', ii).forEach((w, i) => A(w, [{transform: 'translateY(110%)'}, {transform: 'none'}], {duration: 1100 * d, delay: (150 + i * 75) * d, easing: EZO, fill: 'backwards'}));
+    [...ii.children].filter(x => !x.matches('.ih, .hello')).forEach((x, i) => A(x, [{opacity: 0, transform: 'translateY(18px)'}, {opacity: 1, transform: 'none'}], {duration: 900 * d, delay: (550 + i * 90) * d, fill: 'backwards'}));
+  }
+  hbStart();
+  if (matchMedia('(pointer:fine)').matches) $('#phrase').focus({preventScroll: true});
+}
+function showIntro(){
+  if (launching) return;
+  tripKill(true);
+  S.txId++; runCleanup(); stopRun(); settle();
+  if (!storyEl.hidden) ghostOut(storyEl, 450 * SP(), [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'scale(.97)'}]);
+  $$('.gv', ghosts).forEach(x => x.remove());
+  storyEl.hidden = true; introEl.hidden = false; board.innerHTML = ''; capEl.innerHTML = ''; detEl.innerHTML = '';
+  S.scene = 0; updateChrome(); syncHash();
+  $('#phrase').value = S.full || S.text || ''; updateMeter();
+  stageEl.scrollTop = 0;
+  playIntro();
+}
+
+/* ================= launch: the phrase lifts out of the box, gets scanned, then splits into characters ================= */
+function launch(){
+  if (launching) return;
+  const inp = $('#phrase'), raw = inp.value.replace(/[\r\n]/g, '');
+  if (!raw.trim()){ $('#err').hidden = false; const f = $('#askForm'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); inp.focus(); return; }
+  S.txId++; clearInterval(S.helloT);
+  prepare(raw);
+  runCleanup(); settle();
+  const d = SP();
+  /* where the typed text sits inside the box */
+  const ir = inp.getBoundingClientRect(), cs = getComputedStyle(inp), fs = parseFloat(cs.fontSize);
+  measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const from = {left: ir.left - inp.scrollLeft, top: ir.top + ir.height / 2 - fs * .55, width: Math.max(16, measureCtx.measureText(S.text).width)};
+  ghostOut(introEl, 380 * d, [{opacity: 1, transform: 'none', filter: 'blur(0px)'}, {opacity: 0, transform: 'translateY(-10px) scale(.99)', filter: 'blur(6px)'}]);
+  introEl.hidden = true; storyEl.hidden = false;
+  storyEl.classList.add('launch'); app.classList.add('launching'); app.classList.remove('is-intro');
+  capEl.innerHTML = ''; detEl.innerHTML = '';
+  S.scene = 0; document.documentElement.dataset.page = 'chars'; $('#pillText').textContent = `“${S.text}”`;
+  const view = morph('word', {instant: true}); setWin('word', 0, true);
+  $('#allocB').dataset.v = 0; $('#allocb').dataset.v = 0;
+  if (!d){ goTo(1); return; }
+  launching = true;
+  /* 1.8 s: lift out of the box (0–0.56 s) → laser scan (0.34–0.94 s) → split into tiles (1.04–1.8 s) */
+  const toks = $$('.lt', view), lr = union(toks.map(x => x.getBoundingClientRect())), vr = view.getBoundingClientRect();
+  const s = from.width / lr.width;
+  view.style.transformOrigin = `${lr.left - vr.left}px ${lr.top - vr.top}px`;
+  A(view, [{transform: `translate(${from.left - lr.left}px,${from.top - lr.top}px) scale(${s})`}, {transform: 'none'}], {duration: 560 * d, easing: EZO, fill: 'backwards'});
+  toks.forEach((tk, i) => A($('.lg', tk), [{opacity: .85}, {opacity: 1, transform: 'translateY(-6px)', offset: .5}, {opacity: 1, transform: 'none'}], {duration: 560 * d, delay: i * 14, fill: 'backwards'}));
+  const T0 = 340 * d, SW = 600 * d;
+  later(() => A($('.bootcap', view), [{opacity: 0, transform: 'translateY(6px)', letterSpacing: '.3em'}, {opacity: 1, transform: 'none', letterSpacing: '.14em'}], {duration: 420}), 180 * d);
+  later(() => {
+    const xs = toks.map(x => x.offsetLeft + x.offsetWidth / 2);
+    const lo = Math.min(...xs) - 50, hi = Math.max(...xs) + 50;
+    A($('.scanbar', view), [{left: lo + 'px', opacity: 0}, {opacity: 1, offset: .1}, {opacity: 1, offset: .9}, {left: hi + 'px', opacity: 0}], {duration: SW, easing: 'linear'});
+    toks.forEach((tk, i) => later(() => {
+      tk.classList.add('hit');
+      A($('.ls', tk), [{opacity: 0, transform: 'translate(-50%,-10px)', filter: 'blur(4px)'}, {opacity: 1, transform: 'translate(-50%,0)', filter: 'blur(0px)'}], {duration: 260});
+      const lg = $('.lg', tk), orig = lg.textContent; let n = 0;
+      if (orig.trim()){ const id = setInterval(() => { lg.textContent = n++ % 2 ? orig : (Math.random() < .5 ? '0' : '1'); if (n > 3){ clearInterval(id); lg.textContent = orig; } }, 40); cleanups.push(() => { clearInterval(id); lg.textContent = orig; }); }
+    }, SW * clamp((xs[i] - lo) / (hi - lo), 0, 1)));
+  }, T0);
+  later(() => { $$('.ls', view).forEach(x => A(x, [{opacity: 1}, {opacity: 0}], {duration: 180})); A($('.bootcap', view), [{opacity: 1}, {opacity: 0}], {duration: 180}); }, T0 + SW + 60 * d);
+  later(() => { launching = false; goTo(1, {dur: 600}); }, T0 + SW + 100 * d);
+}
+
+/* ================= simple mode, About, start ================= */
+function setSimple(on, save){
+  S.simple = !!on;
+  document.documentElement.classList.toggle('simple', S.simple);
+  const b = $('#fxToggle'); b.textContent = S.simple ? 'Effects: Simple' : 'Effects: Full'; b.setAttribute('aria-pressed', S.simple);
+  if (save) try { localStorage.setItem('w2b-simple', S.simple ? '1' : '0'); } catch (e) {}
+}
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+  document.body.appendChild(t);
+  t.animate([{opacity: 0, transform: 'translate(-50%,16px)'}, {opacity: 1, transform: 'translate(-50%,0)'}], {duration: 400, easing: EZO, fill: 'both'});
+  setTimeout(() => t.animate([{opacity: 1}, {opacity: 0}], {duration: 400, fill: 'both'}).finished.then(() => t.remove(), () => t.remove()), 4200);
+}
+$('#fxToggle').addEventListener('click', () => { setSimple(!S.simple, true); toast(S.simple ? 'Simple mode: shorter, calmer animations.' : 'Full effects are on.'); });
+try { if (localStorage.getItem('w2b-simple') === '1') setSimple(true, false); } catch (e) {}
+const about = $('#about');
+const openAbout = () => { about.hidden = false; about.animate([{opacity: 0}, {opacity: 1}], {duration: 250}); $('.about-card', about).animate([{transform: 'translateY(24px) scale(.97)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 500, easing: EZO}); $('#aboutClose').focus(); };
+const closeAbout = () => { about.hidden = true; $('#aboutBtn').focus(); };
+$('#aboutBtn').addEventListener('click', openAbout);
+$('#aboutClose').addEventListener('click', closeAbout);
+about.addEventListener('click', e => { if (e.target === about) closeAbout(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !about.hidden) closeAbout(); });
+
+
+/* ================= v10: instrument windows, interruptible motion, session in the URL ================= */
+const NS = 'http://www.w3.org/2000/svg';
+const WIN = {
+  word: ['Scanner', () => 'reading your words'],
+  chars: ['Keyboard Input', m => `${m.chars.length} character${m.chars.length === 1 ? '' : 's'}`],
+  numbers: ['Unicode Lookup', () => 'U+0000 – U+10FFFF'],
+  bytes: ['UTF-8 Encoder', () => 'RFC 3629'],
+  binary: ['Bit Editor', () => '8 bits per byte'],
+  memory: ['RAM Viewer', m => `${addr(BASE)} – ${addr(BASE + m.bytes.length - 1)}`],
+  voltage: ['Logic Analyser', () => '8 wires · 0 V / 1 V'],
+  cpu: ['CPU Debugger', () => 'x86-64 · 23-byte program'],
+  summary: ['Trip Report', m => `${fmt(m.bytes.length * 8)} bits in total`]
+};
+S.dir = 1;
+const winEl = $('#win');
+
+/* ---------- geometry: a box relative to an ancestor, from layout (ignores transforms still in flight) ---------- */
+function relR(el, root){
+  let x = 0, y = 0, e = el;
+  while (e && e !== root){ x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+  let l, t, w, h;
+  if (e === root){ l = x; t = y; w = el.offsetWidth; h = el.offsetHeight; }
+  else { const a = el.getBoundingClientRect(), b = root.getBoundingClientRect(); l = a.left - b.left; t = a.top - b.top; w = a.width; h = a.height; }
+  return {l, t, w, h, r: l + w, b: t + h, cx: l + w / 2, cy: t + h / 2};
+}
+const f1 = n => (Math.round(n * 10) / 10).toString();
+const polyD = p => 'M' + p.map(q => f1(q[0]) + ' ' + f1(q[1])).join('L');
+function roundPath(p, r = 7){
+  let d = `M${f1(p[0][0])} ${f1(p[0][1])}`;
+  for (let i = 1; i < p.length - 1; i++){
+    const [x0, y0] = p[i - 1], [x1, y1] = p[i], [x2, y2] = p[i + 1];
+    const l1 = Math.hypot(x1 - x0, y1 - y0) || 1, l2 = Math.hypot(x2 - x1, y2 - y1) || 1, rr = Math.min(r, l1 / 2, l2 / 2);
+    d += `L${f1(x1 - (x1 - x0) / l1 * rr)} ${f1(y1 - (y1 - y0) / l1 * rr)}Q${f1(x1)} ${f1(y1)} ${f1(x1 + (x2 - x1) / l2 * rr)} ${f1(y1 + (y2 - y1) / l2 * rr)}`;
+  }
+  const q = p[p.length - 1]; return d + `L${f1(q[0])} ${f1(q[1])}`;
+}
+
+/* ---------- stop everything in flight before a new transition starts ---------- */
+function settle(){
+  ghosts.getAnimations({subtree: true}).forEach(a => { try { a.cancel(); } catch (e) {} });
+  ghosts.replaceChildren();
+  const v = board.firstElementChild;
+  board.getAnimations({subtree: true}).forEach(a => {
+    const t = a.effect && a.effect.target;
+    if (t && t !== v && !(a.effect.pseudoElement)) try { a.commitStyles(); } catch (e) {}
+    try { a.cancel(); } catch (e) {}
+  });
+  $('#wfx').replaceChildren();
+  $$('.flyer').forEach(n => n.remove());
+}
+
+/* ---------- the session lives in the URL: #step=3&q=Hello ---------- */
+function syncHash(){
+  const h = S.scene >= 1 && S.model ? `#step=${S.scene}&q=${encodeURIComponent(S.full || S.text)}` : '';
+  if (location.hash === h || (!h && !location.hash)) return;
+  try { history.replaceState(null, '', h || location.pathname + location.search); }
+  catch (e) { try { location.replace(h || '#'); } catch (e2) {} }
+}
+function readHash(){
+  const p = new URLSearchParams(location.hash.slice(1)), q = (p.get('q') || '').replace(/[\r\n]/g, '').slice(0, 400), n = parseInt(p.get('step'), 10);
+  return q.trim() && n >= 1 && n <= LAST ? {q, n} : null;
+}
+function prepare(raw){
+  const t = clip(raw);
+  S.full = raw; S.text = t; S.model = build(t); S.an = analyze(S.model); setMode(S.an.mode);
+  S.sel = 0; S.selByte = 0; S.flip = {}; cpu = null; buildPmap();
+}
+function restore(){
+  const h = readHash(); if (!h) return false;
+  prepare(h.q); $('#phrase').value = h.q;
+  introEl.hidden = true; storyEl.hidden = false; app.classList.remove('is-intro');
+  goTo(h.n, {instant: true});
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (S.scene >= 1 && !launching && board.firstElementChild) morph(VK[S.scene], {instant: true}); });
+  return true;
+}
+addEventListener('hashchange', () => {
+  const h = readHash(); if (!h || launching) return;
+  if (h.q !== S.full){ prepare(h.q); $('#phrase').value = h.q; S.scene = 0; introEl.hidden = true; storyEl.hidden = false; }
+  if (h.n !== S.scene) goTo(h.n);
+});
+
+/* ---------- window chrome ---------- */
+function roll(el, text, instant){
+  const cur = el.lastElementChild;
+  if (cur && cur.textContent === text) return;
+  [...el.children].forEach(x => { if (x !== cur) x.remove(); });
+  const n = document.createElement('span'); n.textContent = text; el.appendChild(n);
+  if (instant || !SP() || !cur){ [...el.children].forEach(x => { if (x !== n) x.remove(); }); return; }
+  const d = S.dir || 1;
+  A(cur, [{transform: 'none', opacity: 1}, {transform: `translateY(${-110 * d}%)`, opacity: 0}], {duration: 380, easing: EZIO}).finished.then(() => cur.remove(), () => cur.remove());
+  A(n, [{transform: `translateY(${110 * d}%)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 560, delay: 90, easing: EZO, fill: 'backwards'});
+}
+function tweenNum(el, to, ms){
+  const from = +(el.dataset.v || 0); el.dataset.v = to; cancelAnimationFrame(el._raf);
+  if (!SP() || !ms || from === to){ el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const f = t => { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(Math.round(from + (to - from) * e)); if (p < 1) el._raf = requestAnimationFrame(f); };
+  el._raf = requestAnimationFrame(f);
+}
+function winSel(){
+  const el = $('#winSel'); if (!el || !S.model) return;
+  const c = selC(), j = S.selByte, v = val(j), k = VK[S.scene] || 'word';
+  el.textContent = k === 'word' ? '' : ['memory', 'voltage', 'cpu', 'binary', 'bytes'].includes(k)
+    ? `Selected: byte ${j + 1} = ${v}${k === 'memory' || k === 'cpu' ? ` at ${addr(BASE + j)}` : ''}`
+    : `Selected: ${glyph(c)} · ${uplus(c.cp)}`;
+}
+function swapBg(key, instant){
+  const bg = $('#boardBg');
+  if (bg.lastElementChild && bg.lastElementChild.dataset.v === key) return;
+  while (bg.children.length > 1) bg.firstElementChild.remove();
+  const old = [...bg.children];
+  const nl = document.createElement('i'); nl.className = 'bgp'; nl.dataset.v = key; bg.appendChild(nl);
+  if (instant || !SP() || !old.length){ old.forEach(x => x.remove()); return; }
+  const x = S.dir > 0 ? '0%' : '100%';
+  A(nl, [{clipPath: `circle(0% at ${x} 50%)`}, {clipPath: `circle(150% at ${x} 50%)`}], {duration: 800 * SP(), easing: EZO}).finished.then(() => old.forEach(o => o.remove()), () => old.forEach(o => o.remove()));
+}
+function setWin(key, n, instant){
+  const W = WIN[key] || WIN.word, m = M();
+  winEl.dataset.v = key;
+  roll($('#winTitle'), W[0], instant);
+  roll($('#winNum'), key === 'word' ? '··' : key === 'summary' ? '✓' : key === 'trip' ? '↗' : pad(n), instant);
+  $('#winStepK').textContent = key === 'word' ? 'Boot' : key === 'summary' ? 'Report' : key === 'trip' ? 'Bonus' : 'Step';
+  $('#winMeta').textContent = m ? W[1](m) : '';
+  if (m && key !== 'word'){ tweenNum($('#allocB'), m.bytes.length, instant ? 0 : 520); tweenNum($('#allocb'), m.bytes.length * 8, instant ? 0 : 760); }
+  winEl.style.setProperty('--p', key === 'word' ? 0 : key === 'summary' ? 1 : key === 'trip' ? .94 : (n / LAST).toFixed(3));
+  swapBg(key, instant);
+  winSel();
+  if (!instant && SP()){ winEl.classList.remove('sweep'); void winEl.offsetWidth; winEl.classList.add('sweep'); }
+}
+
+/* ---------- launch can be skipped ---------- */
+function skipLaunch(){
+  if (!launching) return;
+  runCleanup();
+  launching = false;
+  goTo(1, {instant: true});
+}
+$('#skip').addEventListener('click', skipLaunch);
+
+/* ---------- 3 · payload bits drop out of the number into the marker template ---------- */
+VIEWS.bytes.detailIn = function(d){
+  if (!SP()) return;
+  const src = $$('.r-num .pl', d), dst = $$('.r-res .pl', d), xs = $$('.r-tm .x', d);
+  $$('.r-res .mk', d).forEach((m, i) => A(m, [{opacity: 0, transform: 'translateY(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 320, delay: 80 + i * 18, fill: 'backwards'}));
+  dst.forEach((b, i) => {
+    const s = src[i]; if (!s) return;
+    const r0 = s.getBoundingClientRect(), r1 = b.getBoundingClientRect(), dx = r0.left - r1.left, dy = r0.top - r1.top, t = 200 + i * 42;
+    A(b, [{transform: `translate(${dx}px,${dy}px)`, opacity: 0}, {transform: `translate(${dx}px,${dy}px)`, opacity: 1, offset: .12}, {transform: 'translate(0,-5px)', offset: .78}, {transform: 'none', opacity: 1}], {duration: 660, delay: t, easing: EZO, fill: 'backwards'});
+    A(s, [{opacity: 1}, {opacity: .25, offset: .3}, {opacity: 1}], {duration: 700, delay: t});
+    if (xs[i]) A(xs[i], [{opacity: .55, transform: 'none'}, {opacity: 1, transform: 'scale(1.35)', color: '#fff', offset: .4}, {opacity: .55, transform: 'none'}], {duration: 420, delay: t + 380});
+  });
+};
+
+/* ---------- 5 · address bus: the selected slot is wired to the inspector ---------- */
+function memLink(anim){
+  const svg = $('#wfx'), view = $('.v-mem', board);
+  const row = view && $(`.mrow[data-bj="${S.selByte}"]`, view), ad = row && $('.ad', row), tg = $('.dt-addr', detEl), grid = view && $('.mgrid', view);
+  if (VK[S.scene] !== 'memory' || !ad || !tg || !grid){ svg.replaceChildren(); return; }
+  const R = el => relR(el, winEl), a = R(ad), r = R(row), t = R(tg), g = R(grid);
+  const gx = r.l - 4, gy = g.b + Math.max(10, (t.t - g.b) * .45), tx = t.cx;
+  const pts = [[a.l - 3, a.cy], [gx, a.cy], [gx, gy], [tx, gy], [tx, t.t - 4]];
+  const d = roundPath(pts, 8), moving = SP() && !S.simple;
+  svg.innerHTML = `<path class="ml-glow" d="${d}"/><path class="ml" d="${d}" pathLength="1"/><circle class="ml-st" cx="${f1(pts[0][0])}" cy="${f1(pts[0][1])}" r="2.5"/><circle class="ml-end" cx="${f1(tx)}" cy="${f1(t.t - 4)}" r="3"/>`
+    + `<text class="ml-t" x="${f1(Math.max(gx, tx) + 12)}" y="${f1(gy + 3.5)}">ADDRESS BUS → ${addr(BASE + S.selByte)}</text>`
+    + (moving ? `<circle class="ml-dot" r="2.6"><animateMotion dur="2.2s" repeatCount="indefinite" path="${d}"/></circle>` : '');
+  if (!anim || !SP()) return;
+  A($('.ml', svg), [{strokeDashoffset: 1}, {strokeDashoffset: 0}], {duration: 620, easing: EZO});
+  A($('.ml-glow', svg), [{opacity: 0}, {opacity: .12}], {duration: 700, delay: 200, fill: 'backwards'});
+  A($('.ml-t', svg), [{opacity: 0, transform: 'translateX(-6px)'}, {opacity: 1, transform: 'none'}], {duration: 420, delay: 380, fill: 'backwards'});
+  [ad, tg].forEach(x => { x.classList.remove('lit'); void x.offsetWidth; x.classList.add('lit'); });
+}
+VIEWS.memory.enter = function(view, D, instant){
+  if (instant){ memLink(false); return; }
+  $$('.mrow[data-bj]', view).forEach(r => later(() => r.classList.add('wr'), D * .75 + (+r.dataset.bj) * 90 * SP()));
+  later(() => memLink(true), D + 260 * SP());
+};
+VIEWS.memory.detailIn = () => { if ($('.v-mem', board)) memLink(true); };
+
+/* ---------- 6 · logic analyser traces with slew edges ---------- */
+function trace(bits){
+  const yH = 7, yL = 33, s = 9, n = bits.length, Y = x => x ? yH : yL;
+  let d = `M0 ${Y(bits[0])}`;
+  for (let j = 0; j < n; j++){
+    const nx = j < n - 1 && bits[j + 1] !== bits[j];
+    d += `L${(j + 1) * 100 - (nx ? s : 0)} ${Y(bits[j])}`;
+    if (nx) d += `L${(j + 1) * 100 + s} ${Y(bits[j + 1])}`;
+  }
+  return `<path class="ar" d="${d}L${n * 100} ${yL}L0 ${yL}Z"/><path class="bl" d="M0 ${yL}H${n * 100}"/><path class="ln" d="${d}"/>`;
+}
+
+/* ---------- 7 · data buses between memory, the CPU die and the program ---------- */
+function cpuBus(v){
+  const svg = $('.cbus', v); if (!svg) return null;
+  const R = el => relR(el, v), Rm = R($('.cm-list', v)), Rc = R($('#chip', v)), Rp = R($('.prog', v));
+  const bytes = $$('.mbyte', v).map(R), lis = $$('.prog li', v).map(R), al = R($('#gAL', v)), asm = R($('#cAsm', v));
+  const horiz = Rc.l >= Rm.r - 2, G = {horiz, cx: Rc.cx};
+  let st = '', bus = '';
+  if (horiz){
+    G.sx = (Rm.r + Rc.l) / 2; G.x2 = (Rc.r + Rp.l) / 2;
+    const ys = bytes.map(b => b.cy).concat(al.cy), ls = lis.map(b => b.cy).concat(asm.cy);
+    bytes.forEach(b => st += `M${f1(b.r)} ${f1(b.cy)}H${f1(G.sx)}`);
+    st += `M${f1(G.sx)} ${f1(Math.min(...ys))}V${f1(Math.max(...ys))}`;
+    lis.forEach(b => st += `M${f1(b.l)} ${f1(b.cy)}H${f1(G.x2)}`);
+    st += `M${f1(G.x2)} ${f1(Math.min(...ls))}V${f1(Math.max(...ls))}`;
+    [-5, 0, 5].forEach(o => { bus += `M${f1(G.sx)} ${f1(al.cy + o)}H${f1(Rc.l + 8)}`; bus += `M${f1(G.x2)} ${f1(asm.cy + o)}H${f1(Rc.r - 8)}`; });
+  } else {
+    G.sy = (Rm.b + Rc.t) / 2; G.sy2 = (Rc.b + Rp.t) / 2; G.lx = Math.max(3, Rp.l - 10);
+    [-5, 0, 5].forEach(o => { bus += `M${f1(Rc.cx + o)} ${f1(Rm.b)}V${f1(Rc.t + 8)}`; bus += `M${f1(Rc.cx + o)} ${f1(Rc.b - 8)}V${f1(Rp.t)}`; });
+  }
+  svg.innerHTML = `<path class="cb-st" d="${st}"/><path class="cb-bus" d="${bus}"/><g class="cb-fx"></g>`;
+  v._bus = G;
+  return G;
+}
+function cpuRoute(v, kind, el){
+  const G = v._bus || cpuBus(v); if (!G || !el || !el.isConnected) return null;
+  const R = x => relR(x, v), Rc = R($('#chip', v));
+  if (kind === 'fetch' || kind === 'flag'){
+    const li = R(el), asm = R($(kind === 'flag' ? '#cPh' : '#cAsm', v));
+    const tr = G.horiz ? [[li.l, li.cy], [G.x2, li.cy], [G.x2, asm.cy], [Rc.r - 8, asm.cy]]
+                       : [[li.l, li.cy], [G.lx, li.cy], [G.lx, G.sy2], [G.cx, G.sy2], [G.cx, Rc.b - 8]];
+    return {trace: tr, full: tr.concat([[asm.cx, asm.cy]])};
+  }
+  const b = R(el), al = R($('#gAL', v));
+  const tr = G.horiz ? [[b.r, b.cy], [G.sx, b.cy], [G.sx, al.cy], [Rc.l + 8, al.cy]]
+                     : [[b.cx, b.b], [b.cx, G.sy], [G.cx, G.sy], [G.cx, Rc.t + 8]];
+  const full = tr.concat([[al.cx, al.cy]]);
+  return kind === 'store' ? {trace: tr.slice().reverse(), full: full.slice().reverse()} : {trace: tr, full};
+}
+/* a glowing pulse runs along the trace while the value itself rides the same path */
+function busFly(v, kind, el, text, ms){
+  return new Promise(res => {
+    const rt = v && ms >= 60 ? cpuRoute(v, kind, el) : null, g = rt && $('.cbus .cb-fx', v);
+    if (!g){ res(); return; }
+    const d = roundPath(rt.trace, 6), mk = cls => { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', d); p.setAttribute('pathLength', '100'); g.appendChild(p); return p; };
+    const lit = mk('cb-lit'), glow = mk('cb-glow'), pulse = mk('cb-pulse');
+    const rm = x => () => x.remove();
+    lit.animate([{opacity: 0}, {opacity: .9, offset: .15}, {opacity: .9, offset: .7}, {opacity: 0}], {duration: ms * 1.35}).finished.then(rm(lit), rm(lit));
+    [glow, pulse].forEach(p => p.animate([{strokeDashoffset: 16}, {strokeDashoffset: -100}], {duration: ms, easing: 'cubic-bezier(.45,0,.25,1)'}).finished.then(rm(p), rm(p)));
+    if (text == null){ setTimeout(res, ms); return; }
+    const f = document.createElement('div'); f.className = 'flyer bf'; f.textContent = text; v.appendChild(f);
+    const w = f.offsetWidth, h = f.offsetHeight, P = rt.full, acc = [0];
+    for (let i = 1; i < P.length; i++) acc.push(acc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const L = acc[acc.length - 1] || 1;
+    const kf = P.map((q, i) => ({transform: `translate(${q[0] - w / 2}px,${q[1] - h / 2}px) scale(${i === 0 ? .6 : i === P.length - 1 ? .85 : 1})`, opacity: i === 0 ? 0 : i === P.length - 1 ? .35 : 1, offset: acc[i] / L}));
+    kf.splice(1, 0, Object.assign({}, kf[0], {opacity: 1, offset: Math.min(.08, kf[1].offset / 2)}));
+    f.animate(kf, {duration: ms, easing: 'cubic-bezier(.45,0,.25,1)'}).finished.then(() => { f.remove(); res(); }, () => { f.remove(); res(); });
+  });
+}
+function flashAl(v, diff, strong){
+  $$('#alBits i', v).forEach((b, k) => { if ((diff >> (7 - k)) & 1){ b.classList.remove('chg', 'soft'); void b.offsetWidth; b.classList.add(strong ? 'chg' : 'soft'); } });
+}
+VIEWS.cpu.enter = function(view, D, instant){
+  if (!cpu) cpu = newCpu();
+  renderCpu();
+  cpuBus(view);
+  if (!instant && SP()) A($('.cbus', view), [{opacity: 0}, {opacity: 1}], {duration: 700, delay: D * .7, fill: 'backwards'});
+};
+
+
+/* ================= v11: per-step micro-interactions ================= */
+VIEWS.bytes.group = el => el.dataset.ci;
+VIEWS.binary.group = el => el.dataset.bj;
+
+/* ---------- 1 · tiles tilt toward the pointer, damped, only with full effects ---------- */
+const tilt = new Map(); let tiltRaf = 0;
+function tiltTick(){
+  tiltRaf = 0; let live = false;
+  tilt.forEach((s, el) => {
+    if (!el.isConnected){ tilt.delete(el); return; }
+    s.rx += (s.tx - s.rx) * .16; s.ry += (s.ty - s.ry) * .16;
+    if (!s.tx && !s.ty && Math.abs(s.rx) + Math.abs(s.ry) < .03){ el.style.transform = ''; tilt.delete(el); return; }
+    const w = el.offsetWidth / 2, h = el.offsetHeight / 2;
+    el.style.transform = `translate(${w}px,${h}px) perspective(700px) rotateX(${s.rx.toFixed(2)}deg) rotateY(${s.ry.toFixed(2)}deg) translate(${-w}px,${-h}px)`;
+    live = true;
+  });
+  if (live) tiltRaf = requestAnimationFrame(tiltTick);
+}
+const tiltRun = () => { if (!tiltRaf && tilt.size) tiltRaf = requestAnimationFrame(tiltTick); };
+board.addEventListener('pointermove', e => {
+  if (S.simple || RM || VK[S.scene] !== 'chars' || e.pointerType === 'touch') return;
+  const t = e.target.closest('.v-chars .tile');
+  tilt.forEach((s, el) => { if (el !== t){ s.tx = 0; s.ty = 0; } });
+  if (t && !t.getAnimations().length){
+    const r = t.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+    const s = tilt.get(t) || {rx: 0, ry: 0}; s.tx = clamp(-py * 10, -5, 5); s.ty = clamp(px * 10, -5, 5); tilt.set(t, s);
+  }
+  tiltRun();
+}, {passive: true});
+board.addEventListener('pointerleave', () => { tilt.forEach(s => { s.tx = 0; s.ty = 0; }); tiltRun(); });
+
+/* ---------- 2 · one timeline drives the beam and every lock-in, so they cannot drift apart ---------- */
+VIEWS.numbers.enter = function(view, D, instant){
+  if (instant || !SP()) return;
+  const scan = $('.scan', view), tiles = $$('.ntile', view), start = D * .55, sweep = 1100 * SP();
+  const xs = tiles.map(t => t.offsetLeft + t.offsetWidth / 2), lo = Math.min(...xs) - 40, hi = Math.max(...xs) + 40, span = Math.max(1, hi - lo);
+  const at = xs.map(x => (x - lo) / span), ease = t => -(Math.cos(Math.PI * t) - 1) / 2, done = tiles.map(() => false);
+  tiles.forEach(t => { const nm = $('.nm', t); nm.textContent = '?'; nm.classList.add('wait'); });
+  Object.assign(scan.style, {left: '0px', opacity: '0', transform: `translateX(${lo}px)`});
+  const lock = i => {
+    const t = tiles[i], nm = $('.nm', t), c = M().chars[+t.dataset.ci];
+    nm.classList.remove('wait'); countUp(nm, c.cp, 360);
+    nm.classList.remove('lock'); t.classList.remove('flash'); void nm.offsetWidth; nm.classList.add('lock'); t.classList.add('flash');
+  };
+  const t0 = performance.now() + start;
+  loop(now => {
+    if (!scan.isConnected) return false;
+    const t = clamp((now - t0) / sweep, 0, 1), p = ease(t);
+    scan.style.transform = `translateX(${(lo + span * p).toFixed(1)}px)`;
+    scan.style.opacity = now < t0 ? '0' : String(t < .08 ? t / .08 : t > .92 ? (1 - t) / .08 : 1);
+    if (now >= t0) at.forEach((f, i) => { if (!done[i] && p >= f){ done[i] = true; lock(i); } });
+    return t < 1;
+  });
+};
+
+/* ---------- 4 · a flip shows its cause (the place value) and its effect (the new total) ---------- */
+function flipFx(k, up){
+  if (!SP()) return;
+  const pill = $(`.pvc[data-fb$="-${k}"]`, detEl), sb = $('.sum b', detEl);
+  if (pill) A(pill, [{transform: 'none'}, {transform: `translateY(${up ? -7 : 6}px) scale(1.1)`, offset: .35}, {transform: 'none'}], {duration: 380, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'none'});
+  if (sb) A(sb, [{transform: `translateY(${up ? 75 : -75}%)`, opacity: 0}, {transform: 'none', opacity: 1}], {duration: 320, delay: 60, easing: EZO, fill: 'backwards'});
+}
+
+/* ---------- 6 · one phase drives the clock line and the column it lights ---------- */
+function clock(view){
+  if (!SP()) return;
+  const B = M().bytes.length, clk = $('.clk', view), ci = $('.clk i', view), cyc = B * 110 + 900, t0 = performance.now();
+  const cols = [...Array(B)].map((_, j) => $$(`.bit[data-bj="${j}"],.tick[data-bj="${j}"]`, view));
+  let prev = -1;
+  const off = () => { if (prev >= 0) cols[prev].forEach(e => e.classList.remove('hot')); prev = -1; };
+  loop(now => {
+    if (!view.isConnected) return false;
+    if (S.simple){ off(); ci.style.left = ''; ci.style.transform = ''; return true; }
+    const p = ((now - t0) % cyc) / cyc, c = Math.min(B - 1, Math.floor(p * B));
+    ci.style.left = '0px'; ci.style.transform = `translateX(${(p * clk.offsetWidth).toFixed(1)}px)`;
+    if (c !== prev){ off(); cols[c].forEach(e => e.classList.add('hot')); prev = c; }
+  });
+}
+
+/* ---------- 7 · every kind of instruction gets its own hardware feedback ---------- */
+function jumpArc(v, a0, b0, ms){
+  const g = $('.cbus .cb-fx', v); if (!g || !a0 || !b0 || !a0.isConnected || !b0.isConnected) return;
+  const a = relR(a0, v), b = relR(b0, v), x = a.l + 1, bx = Math.max(4, x - Math.min(56, 18 + Math.abs(b.cy - a.cy) * .3));
+  const d = `M${f1(x)} ${f1(a.cy)}C${f1(bx)} ${f1(a.cy)} ${f1(bx)} ${f1(b.cy)} ${f1(x)} ${f1(b.cy)}`;
+  const mk = (cls, dd, pl) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('class', cls); p.setAttribute('d', dd); if (pl) p.setAttribute('pathLength', pl); g.appendChild(p); return p; };
+  const rm = x => () => x.remove();
+  const arc = mk('cb-arc', d, '1'), dot = mk('cb-pulse', d, '100'), head = mk('cb-head', `M${f1(x - 7)} ${f1(b.cy - 4)}L${f1(x)} ${f1(b.cy)}L${f1(x - 7)} ${f1(b.cy + 4)}`);
+  arc.animate([{strokeDashoffset: 1, opacity: 1}, {strokeDashoffset: 0, opacity: 1, offset: .5}, {strokeDashoffset: 0, opacity: 0}], {duration: ms * 1.6, easing: 'ease-out'}).finished.then(rm(arc), rm(arc));
+  dot.animate([{strokeDashoffset: 12}, {strokeDashoffset: -100}], {duration: ms * .8, easing: 'cubic-bezier(.45,0,.25,1)'}).finished.then(rm(dot), rm(dot));
+  head.animate([{opacity: 0}, {opacity: 0, offset: .35}, {opacity: 1, offset: .5}, {opacity: 0}], {duration: ms * 1.6}).finished.then(rm(head), rm(head));
+}
+function opFx(v, ins, at, al0, slow, k){
+  if (!SP() || !v.isConnected) return;
+  const op = ins.op, pulse = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  if (op === 'load' && al0 !== cpu.al) flashAl(v, al0 ^ cpu.al, false);
+  if (op === 'store') flashAl(v, cpu.al, false);
+  if (op === 'sub'){ flashAl(v, al0 ^ cpu.al, true); pulse($('#gAL', v), 'xf'); }
+  if (op === 'cmp' || op === 'jb' || op === 'ja' || op === 'jnz'){
+    const li = $(`.prog li[data-off="${at}"]`, v);
+    if (slow && li) busFly(v, 'flag', li, null, 460 * k);
+    pulse($('#cPh', v), 'ping');
+    if (op !== 'cmp' && cpu.rip !== at + ins.bytes.length) jumpArc(v, li, $(`.prog li[data-off="${cpu.rip}"]`, v), slow ? 720 * Math.max(k, .5) : 420);
+  }
+  if (op === 'inc' || op === 'dec'){
+    const g = $(op === 'inc' ? '#gRSI' : '#gRCX', v);
+    if (g) A(g, [{transform: 'none'}, {transform: `translateX(${op === 'inc' ? 3 : -3}px)`, offset: .35}, {transform: 'none'}], {duration: 340, easing: EZO, fill: 'none'});
+  }
+}
+
+
+/* ================= bonus: send it across the world =================
+   After the CPU step the phrase leaves the computer: it is packed into a packet, carried by Wi-Fi to the router,
+   sent as flashes of light through an undersea cable, and rebuilt on a friend's phone.
+   Every frame is drawn from one clock (t), so skipping, resizing and reduced motion just draw a different moment. */
+WIN.trip = ['Network Trace', () => '6,000 km · about 30 ms'];
+const TRIP = {el: null, from: 0, r: null, ro: null};
+const TR_KM = 6000, TR_MS = 30, TR_LEN = 1000;
+const TRP = { // paths in the 1000 × 540 diorama
+  wifi: 'M104 290 Q138 262 166 304',
+  wire1: 'M186 323 H212 Q218 323 218 329 V338 H228',
+  cable: 'M228 338 C262 338 288 418 312 468 Q330 489 362 490 Q500 491 638 490 Q670 489 688 468 C712 418 738 338 772 338',
+  wire2: 'M772 338 H782 Q788 338 788 332 V324 H862 Q868 324 868 318 V216',
+  radio: 'M868 212 Q934 214 948 280'
+};
+const trArcs = (cx, cy, a0, a1, rs) => rs.map(r => {
+  const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)].map(f1).join(' ');
+  return `<path class="tr-arc" d="M${p(a0)} A${r} ${r} 0 0 1 ${p(a1)}"/>`;
+}).join('');
+function tripSVG(){
+  let sd = 11; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  let stars = '';
+  for (let i = 0; i < 120; i++) stars += `<circle class="tr-star" cx="${f1(rnd() * 1000)}" cy="${f1(-560 + rnd() * 820)}" r="${f1(.4 + rnd() * .9)}" opacity="${f1(.12 + rnd() * .4)}"/>`;
+  const city = (x0, x1) => { let s = '', x = x0; while (x < x1){ const w = 16 + rnd() * 24, hh = 26 + rnd() * 84; s += `<rect x="${f1(x)}" y="${f1(330 - hh)}" width="${f1(w - 3)}" height="${f1(hh)}"/>`;
+    for (let k = 0; k < 3; k++) if (rnd() < .55) s += `<rect class="lw" x="${f1(x + 3 + rnd() * (w - 9))}" y="${f1(330 - hh + 6 + rnd() * (hh - 14))}" width="2" height="2"/>`; x += w; } return s; };
+  const lab = (x, y, t) => `<text class="tr-lab" x="${x}" y="${y}">${t}</text>`;
+  return `<svg viewBox="0 0 1000 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="trSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c3346"/><stop offset=".5" stop-color="#071b27"/><stop offset="1" stop-color="#040d14"/></linearGradient></defs>
+    ${stars}<g class="tr-city">${city(0, 236)}${city(764, 1000)}</g>
+    <path class="tr-gnd" d="M0 330 H250 L318 482 Q500 506 682 482 L750 330 H1000 V1600 H0 Z"/>
+    <path class="tr-sea" d="M250 330 H750 L682 482 Q500 506 318 482 Z"/>
+    <path class="tr-edge" d="M0 330 H250 L318 482 Q500 506 682 482 L750 330 H1000"/>
+    <path class="tr-surf" d="M250 330 H750"/>
+    <path class="tr-dim" d="M266 356 H734 M266 350 V362 M734 350 V362"/>
+    <text class="tr-olab" x="500" y="378">≈ ${fmt(TR_KM)} KM OF OCEAN</text>
+    <text class="tr-lab" x="500" y="474">UNDERSEA CABLE · GLASS FIBRE</text>
+    <path class="tr-wire" d="${TRP.wire1}"/><path class="tr-wire" d="${TRP.wire2}"/>
+    <path class="tr-cab" d="${TRP.cable}"/>
+    <path class="tr-train-g" d="${TRP.cable}" pathLength="${TR_LEN}"/><path class="tr-train" d="${TRP.cable}" pathLength="${TR_LEN}"/>
+    <rect class="tr-dev" x="50" y="280" width="56" height="40" rx="3"/><rect class="tr-scr" id="trLap" x="54" y="284" width="48" height="32" rx="1.5"/><path class="tr-dev" d="M40 322 H116 L110 330 H46 Z"/>
+    <path class="tr-ln" d="M154 316 L150 300 M178 316 L182 300"/><rect class="tr-dev" x="146" y="316" width="40" height="14" rx="3"/><circle class="tr-led" id="trLed" cx="176" cy="323" r="2"/>
+    <path class="tr-dev" d="M200 330 V308 L208 302 H228 L236 308 V330 Z"/><path class="tr-dev" d="M764 330 V308 L772 302 H792 L800 308 V330 Z"/>
+    <path class="tr-ln" d="M856 330 L866 216 M880 330 L870 216 M859 300 H877 M862 270 H874 M864 244 H872 M856 330 L874 270 M880 330 L862 270"/><circle class="tr-dev" cx="868" cy="212" r="3.2"/>
+    <rect class="tr-dev" x="934" y="276" width="28" height="52" rx="5"/><rect class="tr-scr" id="trPh" x="937" y="282" width="22" height="40" rx="2"/>
+    <g id="trWifi">${trArcs(108, 298, -62, 14, [14, 24, 34])}</g><g id="trTower">${trArcs(868, 212, 4, 76, [16, 28, 40])}</g>
+    <g id="trLabs">${lab(78, 350, 'LAPTOP')}${lab(166, 350, 'ROUTER')}${lab(218, 366, 'CABLE STATION')}${lab(782, 366, 'CABLE STATION')}${lab(868, 350, 'CELL TOWER')}${lab(948, 350, 'PHONE')}</g>
+    ${Object.entries(TRP).map(([k, d]) => `<path data-p="${k}" d="${d}" fill="none" stroke="none"/>`).join('')}
+    <circle class="tr-dot" id="trDot" r="4.2" opacity="0"/></svg>`;
+}
+function tripCap(){
+  const old = capEl.firstElementChild, d = SP();
+  if (old) ghostOut(old, 300 * d, [{opacity: 1, transform: 'none', filter: 'blur(0px)'}, {opacity: 0, transform: 'translateX(-28px)', filter: 'blur(6px)'}]);
+  const legs = [
+    ['Packed', 'The bytes go into a packet. Like an envelope, it has a from-address, a to-address and a checksum to spot damage.'],
+    ['Radio', 'Wi-Fi carries the packet to your router as radio waves. From there, cables take it to the coast.'],
+    ['Light', 'An undersea cable carries it as flashes of light in glass. A flash is a 1 and darkness is a 0.'],
+    ['Arrived', 'A cell tower sends it to your friend’s phone by radio. The phone checks the checksum and turns the bytes back into letters.']];
+  capEl.innerHTML = `<div class="cap-in"><p class="eyebrow"><span class="en">↗</span><span>Bonus</span><span class="md">Across the world</span></p>
+    <h2 class="hl" aria-label="Send it across the world">${W('Send it across the world')}</h2>
+    <p class="lead">${q(shortText(S.text))} leaves this computer and crosses an ocean to reach a friend’s phone about ${fmt(TR_KM)} km away.</p>
+    <ol class="tr-beats">${legs.map(([k, v]) => `<li><b>${k}</b><span>${v}</span></li>`).join('')}</ol>
+    <p class="tr-fact">Light in glass travels about 200 km every millisecond. Almost all data between continents goes through cables on the sea floor, not through satellites.</p></div>`;
+  const c = capEl.firstElementChild; if (!d) return;
+  A($('.eyebrow', c), [{opacity: 0, transform: 'translateY(8px)'}, {opacity: 1, transform: 'none'}], {duration: 600, delay: 150, fill: 'backwards'});
+  $$('.hl .w>span', c).forEach((w, i) => A(w, [{transform: 'translateY(110%)'}, {transform: 'none'}], {duration: 720 * d, delay: (180 + i * 50) * d, easing: EZO, fill: 'backwards'}));
+  [...c.children].slice(2).forEach((x, i) => A(x, [{opacity: 0, transform: 'translateX(28px)'}, {opacity: 1, transform: 'none'}], {duration: 620 * d, delay: (400 + i * 90) * d, fill: 'backwards'}));
+}
+function tripFit(){
+  const el = TRIP.el, R = TRIP.r; if (!el || !R) return;
+  el.style.top = $('.win-bar', winEl).offsetHeight + 'px';
+  const bw = Math.max(240, el.clientWidth), bh = Math.max(160, el.clientHeight);
+  Object.assign(R.box.style, {width: f1(bw) + 'px', height: f1(bh) + 'px', fontSize: Math.max(8.5, Math.min(bw, bh * 1.8) * .0165).toFixed(2) + 'px'});
+  R.bw = bw; R.bh = bh; R.k = bh / bw; R.box.classList.toggle('sm', bw < 560 && R.k < .8);
+  R.pkC = R.pk.offsetTop + R.pk.offsetHeight / 2;
+}
+function tripDraw(t){
+  const R = TRIP.r; if (!R) return;
+  R.t = t;
+  const cl = (a, b) => clamp((t - a) / (b - a), 0, 1), io = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2, eo = x => 1 - (1 - x) ** 3;
+  const near = clamp(R.bw * .5, 300, 440), shots = [[160, near], [500, 1000], [840, near]];
+  const mix = (A, B, u) => [A[0] + (B[0] - A[0]) * u, Math.exp(Math.log(A[1]) + (Math.log(B[1]) - Math.log(A[1])) * u)];
+  const [cx, vw] = t < 3900 ? shots[0] : t < 4900 ? mix(shots[0], shots[1], io(cl(3900, 4900))) : t < 8900 ? shots[1] : t < 9800 ? mix(shots[1], shots[2], io(cl(8900, 9800))) : shots[2];
+  const vh = vw * R.k, vx = clamp(cx - vw / 2, 0, 1000 - vw), vy = 330 - (R.k > 1.2 ? .5 : .66) * vh;
+  R.svg.setAttribute('viewBox', `${f1(vx)} ${f1(vy)} ${f1(vw)} ${f1(vh)}`);
+  R.svg.style.setProperty('--ls', (10 * vw / R.bw).toFixed(3));
+  R.labs.style.opacity = clamp((R.bw / vw - .45) / .2, 0, 1).toFixed(3);
+  const scr = (x, y) => [(x - vx) / vw * R.bw, (y - vy) / vh * R.bh];
+  const beat = t >= R.END ? 4 : t < 2800 ? 0 : t < 4300 ? 1 : t < 9300 ? 2 : 3;
+  if (beat !== R.beat){ R.beat = beat; $$('.tr-beats li', capEl).forEach((li, i) => { li.classList.toggle('on', i === beat); li.classList.toggle('done', i < beat); }); }
+  // 1 · the packet is filled, then shrinks into the laptop
+  const a = eo(cl(300, 800)), z = io(cl(2300, 2800));
+  R.pk.style.opacity = (a * (1 - z)).toFixed(3);
+  const [lx, ly] = scr(78, 300);
+  R.pk.style.transform = `translate(calc(-50% + ${f1((lx - R.bw / 2) * z)}px), ${f1((1 - a) * 14 + (ly - R.pkC) * z)}px) scale(${(1 - .85 * z).toFixed(3)})`;
+  const nc = t < 650 ? 0 : Math.min(R.chips.length, Math.floor((t - 650) / 70) + 1);
+  if (nc !== R.nc){ R.nc = nc; R.chips.forEach((c, i) => c.classList.toggle('on', i < nc)); }
+  R.pkH.classList.toggle('on', t >= 480); R.pkF.classList.toggle('on', t >= R.chipsEnd + 100);
+  R.lap.classList.toggle('on', t >= 200 && t < 3000);
+  // the packet as a dot of light: Wi-Fi, land cable, then (after the ocean) the tower and the radio link
+  const seg = [[2800, 3500, 'wifi'], [3500, 4300, 'wire1'], [9300, 9900, 'wire2'], [9900, 10500, 'radio']].find(([s, e]) => t >= s && t < e);
+  if (seg){ const p = R.paths[seg[2]], pt = p.getPointAtLength(io(cl(seg[0], seg[1])) * R.lens[seg[2]]); R.dot.setAttribute('cx', f1(pt.x)); R.dot.setAttribute('cy', f1(pt.y)); R.dot.setAttribute('opacity', '1'); }
+  else R.dot.setAttribute('opacity', '0');
+  const ripple = (arcs, s, e) => arcs.forEach((p, i) => { const u = (t - s) / 460 - i * .24; p.style.opacity = t > s && t < e && u > 0 ? (Math.sin((u % 1) * Math.PI) * .9).toFixed(3) : '0'; });
+  ripple(R.wifi, 2700, 3650); ripple(R.tower, 9800, 10650);
+  R.led.classList.toggle('on', t > 3420 && t < 4300 && Math.floor((t - 3420) / 110) % 2 === 0);
+  // 3 · the bits cross the ocean as light: the head of the train is the first bit
+  const head = cl(4300, 9300) * (TR_LEN + R.trainLen), off = f1(R.trainLen - head);
+  R.train.forEach(p => { p.style.strokeDashoffset = off; });
+  const f = clamp(head / TR_LEN, 0, 1), km = fmt(Math.round(f * TR_KM)), ms = (f * TR_MS).toFixed(1);
+  if (km !== R.kmT){ R.kmT = km; R.km.textContent = km; } if (ms !== R.msT){ R.msT = ms; R.ms.textContent = ms; }
+  R.hud.style.opacity = (eo(cl(4250, 4650)) * (1 - cl(9300, 9700))).toFixed(3);
+  // 4 · the phone rebuilds the bytes into letters
+  R.ph.classList.toggle('on', t >= 10450);
+  const mo = eo(cl(10450, 10800)), typed = t < 10600 ? 0 : Math.min(R.chars.length, Math.floor((t - 10600) / 55) + 1);
+  const [px, py] = scr(962, 268);
+  R.msg.style.opacity = mo.toFixed(3); R.msg.style.right = f1(Math.max(6, R.bw - px)) + 'px'; R.msg.style.top = f1(py - 6) + 'px'; R.msg.style.transform = `translateY(-100%) scale(${(.9 + .1 * mo).toFixed(3)})`;
+  if (typed !== R.typed){ R.typed = typed; R.msgP.textContent = R.chars.slice(0, typed).join(''); }
+  R.msgC.classList.toggle('on', t >= R.typeEnd + 150);
+  const en = eo(cl(R.typeEnd + 600, R.typeEnd + 1100));
+  R.end.style.opacity = en.toFixed(3); R.end.style.transform = `translate(-50%, ${f1((1 - en) * 12)}px)`; R.end.style.pointerEvents = en > .5 ? 'auto' : 'none';
+}
+function playTrip(){
+  if (!S.model || launching) return;
+  const from = TRIP.el ? TRIP.from : S.scene;
+  tripKill(true);
+  S.txId++; runCleanup(); stopRun(); settle();
+  const bytes = M().bytes.map((_, j) => val(j)), nB = bytes.length, shown = bytes.slice(0, 12);
+  const sum = hex2((bytes.reduce((s, v) => (s + v) & 0xffff, 0)) >> 8) + hex2(bytes.reduce((s, v) => (s + v) & 0xffff, 0) & 255);
+  const dec = new TextDecoder().decode(Uint8Array.from(bytes)), chars = Array.from(dec).slice(0, 40), changed = dec !== S.text;
+  const bits = bytes.slice(0, 4).map(bin8).join(''), L = 12, dash = [];
+  [...bits].reverse().forEach(b => dash.push(...(b === '1' ? [L * .6, L * .4] : [0, L])));
+  dash[dash.length - 1] += 3000;
+  const el = document.createElement('div');
+  el.className = 'trip'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Animation: your phrase travelling across the world');
+  el.innerHTML = `<div class="tr-box">${tripSVG()}
+    <div class="tr-pk"><div class="tr-pk-h"><span>FROM <b>198.51.100.23</b></span><span>TO <b>203.0.113.7</b></span></div>
+      <div class="tr-pk-d">${shown.map(v => `<i>${hex2(v)}</i>`).join('')}${nB > shown.length ? `<i class="more">+${nB - shown.length} more</i>` : ''}</div>
+      <div class="tr-pk-f"><span>DATA <b>${plural(nB, 'byte')}</b></span><span>CHECKSUM <b>${sum}</b></span></div></div>
+    <div class="tr-hud"><div class="nums"><div><b data-km>0</b><small>km</small></div><div><b data-ms>0.0</b><small>ms</small></div></div>
+      <div class="key"><span><i></i>flash = 1</span><span><i class="z"></i>dark = 0</span></div><br><span class="slow">Slowed down about 170×</span></div>
+    <div class="tr-msg"><p></p><small>✓ CHECKSUM ${sum} MATCHES</small></div>
+    <div class="tr-end"><h3>${q(shortText(dec))} arrived.</h3><p>About ${fmt(TR_KM)} km in about ${TR_MS} milliseconds, faster than you can blink.${changed ? ' The bit you flipped made the trip too.' : ''}</p>
+      <div class="cbtns"><button type="button" class="btn" data-tr="replay">↺ Replay</button><button type="button" class="btn pri" data-tr="done">Trip Report →</button></div></div></div>`;
+  winEl.appendChild(el);
+  TRIP.el = el; TRIP.from = from;
+  const typeEnd = 10600 + chars.length * 55;
+  const R = TRIP.r = {box: $('.tr-box', el), svg: $('.tr-box > svg', el), labs: $('#trLabs', el), pk: $('.tr-pk', el), pkH: $('.tr-pk-h', el), pkF: $('.tr-pk-f', el), chips: $$('.tr-pk-d i', el),
+    lap: $('#trLap', el), ph: $('#trPh', el), led: $('#trLed', el), dot: $('#trDot', el), wifi: $$('#trWifi path', el), tower: $$('#trTower path', el),
+    train: $$('.tr-train, .tr-train-g', el), hud: $('.tr-hud', el), km: $('[data-km]', el), ms: $('[data-ms]', el),
+    msg: $('.tr-msg', el), msgP: $('.tr-msg p', el), msgC: $('.tr-msg small', el), end: $('.tr-end', el),
+    paths: {}, lens: {}, chars, typeEnd, trainLen: bits.length * L, beat: -1, nc: -1, typed: -1, t: 0, END: typeEnd + 1200};
+  R.chipsEnd = 650 + R.chips.length * 70;
+  $$('[data-p]', el).forEach(p => { R.paths[p.dataset.p] = p; R.lens[p.dataset.p] = p.getTotalLength(); });
+  R.train.forEach(p => { p.style.strokeDasharray = dash.map(f1).join(' '); });
+  document.documentElement.dataset.page = 'trip';
+  setWin('trip', from);
+  $('#where').textContent = 'Bonus · Across the world';
+  $('#next').innerHTML = 'Trip Report <span class="arr">→</span>';
+  tripCap();
+  tripFit();
+  TRIP.ro = new ResizeObserver(() => { tripFit(); tripDraw(R.t); }); TRIP.ro.observe(el);
+  el.addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (!b) return; if (b.dataset.tr === 'replay') playTrip(); else goTo(LAST); });
+  if (!SP()){ tripDraw(R.END); return; }
+  A(el, [{clipPath: 'circle(0% at 0% 50%)'}, {clipPath: 'circle(150% at 0% 50%)'}], {duration: 800, easing: EZO, fill: 'none'});
+  tripDraw(0);
+  const t0 = performance.now() + 250;
+  loop(now => { if (TRIP.el !== el) return false; tripDraw(Math.max(0, now - t0)); return R.t < R.END; });
+}
+function tripKill(instant){
+  const el = TRIP.el; if (!el) return;
+  TRIP.el = null; TRIP.r = null; if (TRIP.ro){ TRIP.ro.disconnect(); TRIP.ro = null; }
+  if (instant || !SP()){ el.remove(); return; }
+  el.style.pointerEvents = 'none';
+  A(el, [{opacity: 1}, {opacity: 0}], {duration: 380, easing: 'ease-out', fill: 'forwards'}).finished.then(() => el.remove(), () => el.remove());
+}
+
+restore();
+
+updateChrome();
+updateMeter();
+/* ================= first visit: a short welcome, shown once ================= */
+const welcome = $('#welcome');
+let wcPrev = null, wcClosing = false;
+const wcSeen = () => { try { return localStorage.getItem('w2b-welcomed') === '1'; } catch (e) { return false; } };
+function openWelcome(){
+  if (!welcome.hidden) return;
+  wcPrev = document.activeElement; wcClosing = false; welcome.hidden = false;
+  welcome.getAnimations({subtree: true}).forEach(a => { if (!(a instanceof CSSAnimation)) a.cancel(); });
+  if (SP()){
+    A(welcome, [{opacity: 0}, {opacity: 1}], {duration: 320, easing: 'ease-out', fill: 'none'});
+    A($('.wc-card', welcome), [{opacity: 0, transform: 'translateY(26px) scale(.97)'}, {opacity: 1, transform: 'none'}], {duration: 700, easing: EZO, fill: 'none'});
+    $$('.wc-card > :not(.about-x)', welcome).forEach((x, i) => A(x, [{opacity: 0, transform: 'translateY(10px)'}, {opacity: 1, transform: 'none'}], {duration: 600, delay: 140 + i * 60, easing: EZO, fill: 'backwards'}));
+  }
+  $('#wcGo').focus({preventScroll: true});
+}
+function closeWelcome(then){
+  if (welcome.hidden || wcClosing) return;
+  wcClosing = true;
+  try { localStorage.setItem('w2b-welcomed', '1'); } catch (e) {}
+  const done = () => {
+    welcome.getAnimations().forEach(a => a.cancel()); welcome.hidden = true; wcClosing = false;
+    if (then) then();
+    else if (!S.scene && !launching && matchMedia('(pointer:fine)').matches) $('#phrase').focus({preventScroll: true});
+    else if (wcPrev && wcPrev.isConnected && wcPrev !== document.body) wcPrev.focus({preventScroll: true});
+  };
+  if (!SP()) return done();
+  A(welcome, [{opacity: 1}, {opacity: 0}], {duration: 220, easing: 'ease-in', fill: 'forwards'}).finished.then(done, done);
+}
+$('#wcGo').addEventListener('click', () => closeWelcome());
+$('#wcClose').addEventListener('click', () => closeWelcome());
+$('#wcTry').addEventListener('click', () => closeWelcome(() => {
+  if (S.scene) showIntro();
+  $('#phrase').value = 'Hi'; updateMeter(); setTimeout(launch, 350);
+}));
+welcome.addEventListener('click', e => { if (e.target === welcome) closeWelcome(); });
+welcome.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ e.preventDefault(); closeWelcome(); return; }
+  if (e.key !== 'Tab') return;
+  const f = $$('button', welcome), a = f[0], z = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); }
+});
+$('#tipsAgain').addEventListener('click', () => { closeAbout(); openWelcome(); });
+// first visit only: wait for the headline to land, and never interrupt a launch that already started
+const wcMaybe = () => { if (!wcSeen()) setTimeout(() => { if (!launching && !wcSeen() && about.hidden) openWelcome(); }, SP() ? 1300 : 300); };
+
+/* the intro animation starts as the loading screen fades, so it is never hidden behind it */
+(() => {
+  const ld = $('#loader'); if (!ld){ if (!S.scene) playIntro(); wcMaybe(); return; }
+  const t0 = performance.now(), ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  Promise.race([ready, new Promise(r => setTimeout(r, 2500))]).then(() => {
+    setTimeout(() => { if (!S.scene) playIntro(); wcMaybe(); setTimeout(() => ld.remove(), 1500); ld.animate([{opacity: 1}, {opacity: 0}], {duration: 600, easing: 'ease-out', fill: 'forwards'}).finished.then(() => ld.remove(), () => ld.remove()); }, Math.max(0, 400 - (performance.now() - t0)));
+  });
+})();
+
+})();
+</script>
+</body>
+</html>
